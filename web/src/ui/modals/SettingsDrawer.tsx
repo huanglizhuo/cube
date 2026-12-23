@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import type { AppLanguage } from '../../i18n';
 import type { AnimSpeed, PaletteMode } from '../../renderer';
 import { useAppStore } from '../../store/useAppStore';
+import { SheetHandle } from '../common/SheetHandle';
 
 export function SettingsDrawer() {
   const { t } = useTranslation('common');
 
   const activeDrawer = useAppStore((s) => s.activeDrawer);
+  const mobileSheetExpanded = useAppStore((s) => s.mobileSheetExpanded);
   const theme = useAppStore((s) => s.theme);
   const language = useAppStore((s) => s.language);
   const paletteMode = useAppStore((s) => s.paletteMode);
@@ -68,14 +70,17 @@ export function SettingsDrawer() {
   return (
     <aside
       aria-label={t('settings.title')}
-      className={`fixed bottom-3 right-3 top-[68px] z-30 flex w-[min(360px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-2xl animate-drawer-in ${
+      className={`fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-2xl transition-[height] duration-300 ease-out animate-sheet-in md:inset-x-auto md:bottom-3 md:right-3 md:top-[68px] md:h-auto md:w-[min(360px,calc(100vw-1.5rem))] md:rounded-3xl md:border-b md:pb-0 md:animate-drawer-in ${
+        mobileSheetExpanded ? 'h-[84dvh]' : 'h-[46dvh]'
+      } ${
         isDark
           ? 'border-white/12 bg-slate-900/88 text-slate-100'
           : 'border-slate-900/12 bg-white/92 text-slate-900'
       }`}
     >
+      <SheetHandle />
       {/* Header */}
-      <div className={`flex items-center justify-between border-b px-5 py-3.5 ${isDark ? 'border-white/10' : 'border-slate-900/10'}`}>
+      <div className={`flex shrink-0 items-center justify-between border-b px-5 py-2.5 md:py-3.5 ${isDark ? 'border-white/10' : 'border-slate-900/10'}`}>
         <div className="flex items-center gap-2">
           <Sliders className="h-4 w-4 text-sky-400" />
           <h2 className="text-sm font-bold">{t('settings.title')}</h2>
@@ -98,7 +103,7 @@ export function SettingsDrawer() {
       </div>
 
       {/* Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-5">
+      <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
         {/* Language */}
         <section className={`space-y-2.5 rounded-2xl border p-3.5 ${sectionCard}`}>
           <div className="flex items-center gap-1.5 text-xs font-semibold">
@@ -301,7 +306,8 @@ export function SettingsDrawer() {
         </section>
 
         {/* Controls hint */}
-        <p className="px-1 text-center text-[11px] opacity-55">{t('hud.hints')}</p>
+        <p className="hidden px-1 text-center text-[11px] opacity-55 md:block">{t('hud.hints')}</p>
+        <p className="px-1 text-center text-[11px] opacity-55 md:hidden">{t('touch.hint')}</p>
 
         {/* Replay 4D Tour */}
         <button

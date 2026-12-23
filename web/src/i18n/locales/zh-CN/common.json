@@ -18,7 +18,19 @@
     "macros": "宏",
     "coach": "教练提示",
     "share": "分享 / 导入",
+    "more": "更多",
     "close": "关闭"
+  },
+  "touch": {
+    "twistCCW": "逆转",
+    "twistCW": "顺转",
+    "cancel": "取消",
+    "selectedCell": "已选中 {{color}} 胞体",
+    "hint": "单指拖 3D · 双指拖 4D/缩放 · 点贴片选中扭转"
+  },
+  "sheet": {
+    "expand": "展开",
+    "collapse": "收起"
   },
   "hud": {
     "moves": "{{count}} 步",
@@ -89,7 +101,9 @@
     "cellLabel": "胞体 #{{index}}",
     "resetView": "复位视角",
     "bringOuter": "拉出外层胞体",
-    "compactBadge": "{{count}} 胞体"
+    "compactBadge": "{{count}} 胞体",
+    "collapse": "收起胞体导航",
+    "expand": "展开胞体导航"
   },
   "dock": {
     "layers": "层",

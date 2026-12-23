@@ -28,6 +28,7 @@ import {
   useAppStore,
 } from '../../store/useAppStore';
 import { getColorLabel } from '../helpers';
+import { SheetHandle } from '../common/SheetHandle';
 
 const CATEGORY_COLORS: Record<FormulaCategory, string> = {
   basics: 'bg-sky-500/20 text-sky-400 border-sky-400/30',
@@ -40,6 +41,7 @@ export function FormulaSandbox() {
   const { t } = useTranslation(['common', 'formulas', 'puzzle']);
 
   const activeDrawer = useAppStore((s) => s.activeDrawer);
+  const mobileSheetExpanded = useAppStore((s) => s.mobileSheetExpanded);
   const theme = useAppStore((s) => s.theme);
   const formulaCategory = useAppStore((s) => s.formulaCategory);
   const activeFormulaId = useAppStore((s) => s.activeFormulaId);
@@ -110,15 +112,18 @@ export function FormulaSandbox() {
   return (
     <aside
       aria-label={t('formulas:title')}
-      className={`fixed bottom-3 right-3 top-[68px] z-30 flex w-[min(416px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-2xl animate-drawer-in ${
+      className={`fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-2xl transition-[height] duration-300 ease-out animate-sheet-in md:inset-x-auto md:bottom-3 md:right-3 md:top-[68px] md:h-auto md:w-[min(416px,calc(100vw-1.5rem))] md:rounded-3xl md:border-b md:pb-0 md:animate-drawer-in ${
+        mobileSheetExpanded ? 'h-[84dvh]' : 'h-[46dvh]'
+      } ${
         isDark
           ? 'border-white/12 bg-slate-900/90 text-slate-100'
           : 'border-slate-900/12 bg-white/94 text-slate-900'
       }`}
     >
+      <SheetHandle />
       {/* Header */}
       <div
-        className={`flex shrink-0 items-center justify-between border-b px-4 py-3 ${
+        className={`flex shrink-0 items-center justify-between border-b px-4 py-2 md:py-3 ${
           isDark ? 'border-white/10' : 'border-slate-900/10'
         }`}
       >
@@ -146,7 +151,7 @@ export function FormulaSandbox() {
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5">
         {/* Category Filter Tabs */}
         <div className="flex flex-wrap gap-1">
           {(['all', ...FORMULA_CATEGORIES] as const).map((cat) => {

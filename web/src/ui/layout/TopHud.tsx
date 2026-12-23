@@ -10,6 +10,7 @@ import {
   Languages,
   Lightbulb,
   Moon,
+  MoreHorizontal,
   Pause,
   Plus,
   Redo2,
@@ -22,6 +23,7 @@ import {
   Trash2,
   Undo2,
   Workflow,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MAX_CHECKPOINTS } from '../../engine';
@@ -74,9 +76,12 @@ export function TopHud() {
 
   const [scrambleOpen, setScrambleOpen] = useState(false);
   const [progressOpen, setProgressOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [mobileBookmarksExpanded, setMobileBookmarksExpanded] = useState(false);
   const scrambleRef = useRef<HTMLDivElement | null>(null);
   const bookmarksRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
+  const mobileMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -90,14 +95,21 @@ export function TopHud() {
       if (progressOpen && progressRef.current && !progressRef.current.contains(target)) {
         setProgressOpen(false);
       }
+      if (mobileMoreOpen && mobileMoreRef.current && !mobileMoreRef.current.contains(target)) {
+        setMobileMoreOpen(false);
+      }
     };
     window.addEventListener('mousedown', onPointerDown);
     return () => window.removeEventListener('mousedown', onPointerDown);
-  }, [scrambleOpen, bookmarksOpen, progressOpen]);
+  }, [scrambleOpen, bookmarksOpen, progressOpen, mobileMoreOpen]);
 
   const isDark = theme === 'dark';
   const currentEntry = catalog.find((c) => c.file === activePuzzleFile);
   const puzzleName = getPuzzleDisplayName(t, activePuzzleFile, currentEntry?.name);
+  const compactHypercubeMatch = /^4-3-3_(\d+)\.mc4d$/.exec(activePuzzleFile);
+  const compactPuzzleName = compactHypercubeMatch
+    ? `${compactHypercubeMatch[1]}⁴`
+    : puzzleName;
 
   const glassClass = isDark
     ? 'border-white/10 bg-slate-900/65 text-slate-100'
@@ -121,7 +133,375 @@ export function TopHud() {
   const isPaused = hasActiveFullScramble && !timerRunning && !isSolved;
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3">
+    <>
+      {/* Mobile Single-Row Compact Top HUD (< 768px) */}
+      <header
+        ref={mobileMoreRef}
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-start justify-between px-2.5 pb-1.5 pt-[calc(0.5rem+env(safe-area-inset-top))] md:hidden"
+      >
+        <div
+          className={`pointer-events-auto flex w-full items-center justify-between gap-1.5 rounded-2xl border px-1.5 py-1 shadow-xl backdrop-blur-xl ${glassClass}`}
+        >
+          {/* 1. Puzzle Picker button */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMoreOpen(false);
+              setPickerOpen(true);
+            }}
+            title={t('common:nav.switchPuzzle')}
+            className={`flex min-w-0 shrink cursor-pointer items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-bold transition active:scale-95 ${
+              isDark ? 'bg-white/8 hover:bg-white/14' : 'bg-slate-900/6 hover:bg-slate-900/12'
+            }`}
+          >
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-sky-400 to-indigo-500 text-white">
+              <Box className="h-3 w-3" />
+            </div>
+            <span className="max-w-[96px] truncate">{compactPuzzleName}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 opacity-70" />
+          </button>
+
+          {/* 2. Compact Moves / Solved pill */}
+          <div className="flex shrink-0 items-center gap-1.5 px-1 text-[11px]">
+            {isSolved ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                <Check className="h-3 w-3" />
+                <span>{t('common:hud.solvedBadge')}</span>
+              </span>
+            ) : (
+              <span className="tabular-nums font-semibold">
+                {t('common:hud.moves', { count: moveCount })}
+              </span>
+            )}
+            {(hasActiveFullScramble || elapsedMs > 0) && !isSolved && (
+              <span
+                className={`inline-flex items-center gap-0.5 tabular-nums text-[10px] font-semibold ${
+                  isPaused ? 'text-amber-400' : timerRunning ? 'text-sky-400' : 'opacity-70'
+                }`}
+              >
+                {isPaused ? <Pause className="h-2.5 w-2.5" /> : <Clock className="h-2.5 w-2.5" />}
+                {formatTimeMs(elapsedMs)}
+              </span>
+            )}
+          </div>
+
+          {/* 3. Undo + 4. More (⋯) */}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!undoEnabled}
+              title={t('common:history.undo')}
+              aria-label={t('common:history.undo')}
+              className={`cursor-pointer rounded-xl p-2 transition active:scale-95 disabled:cursor-not-allowed ${btnBase}`}
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMoreOpen((o) => !o)}
+              title={t('common:nav.more')}
+              aria-label={t('common:nav.more')}
+              aria-expanded={mobileMoreOpen}
+              className={`relative cursor-pointer rounded-xl p-2 transition active:scale-95 ${
+                mobileMoreOpen
+                  ? isDark
+                    ? 'bg-sky-500/25 text-sky-200'
+                    : 'bg-sky-600/15 text-sky-700'
+                  : btnBase
+              }`}
+            >
+              {mobileMoreOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <MoreHorizontal className="h-4 w-4" />
+              )}
+              {macroRecording && !mobileMoreOpen && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile More (⋯) Dropdown Sheet */}
+        {mobileMoreOpen && (
+          <div
+            className={`pointer-events-auto absolute right-2.5 top-[calc(3.5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] w-[min(300px,calc(100vw-1.25rem))] space-y-2.5 overflow-y-auto overscroll-contain rounded-3xl border p-3 backdrop-blur-2xl animate-toast-in ${dropdownClass}`}
+          >
+            {/* Mode Switcher */}
+            <div
+              className={`grid grid-cols-3 gap-1 rounded-xl p-1 ${
+                isDark ? 'bg-black/30' : 'bg-slate-900/6'
+              }`}
+            >
+              {modes.map((m) => {
+                const Icon = m.icon;
+                const active = mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setMode(m.id);
+                      setMobileMoreOpen(false);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-semibold transition active:scale-95 ${
+                      active
+                        ? isDark
+                          ? 'bg-sky-500/25 text-sky-200 shadow-sm'
+                          : 'bg-white text-sky-700 shadow-sm'
+                        : isDark
+                          ? 'text-slate-400 hover:text-slate-200'
+                          : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="truncate">{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Scramble Quick Row */}
+            <div className="space-y-1">
+              <div className="px-1 text-[10px] font-semibold uppercase tracking-wide opacity-55">
+                {t('common:scramble.menu')}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    scramble('light');
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`cursor-pointer rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                    isDark ? 'bg-sky-500/15 text-sky-200 hover:bg-sky-500/25' : 'bg-sky-600/10 text-sky-700'
+                  }`}
+                >
+                  {t('common:scramble.light')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    scramble('medium');
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`cursor-pointer rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                    isDark ? 'bg-sky-500/15 text-sky-200 hover:bg-sky-500/25' : 'bg-sky-600/10 text-sky-700'
+                  }`}
+                >
+                  {t('common:scramble.medium')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    scramble('full');
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`cursor-pointer rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                    isDark ? 'bg-sky-500/25 text-sky-100 hover:bg-sky-500/35' : 'bg-sky-600/18 text-sky-800'
+                  }`}
+                >
+                  {t('common:scramble.full')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetPuzzle();
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`cursor-pointer rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-95 ${
+                    isDark ? 'bg-rose-500/15 text-rose-300' : 'bg-rose-600/10 text-rose-600'
+                  }`}
+                >
+                  <RotateCcw className="mx-auto h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className={`h-px ${isDark ? 'bg-white/10' : 'bg-slate-900/10'}`} />
+
+            {/* Secondary Actions */}
+            <div className="space-y-1 text-xs">
+              <button
+                type="button"
+                disabled={!canRedo}
+                onClick={() => {
+                  redo();
+                  setMobileMoreOpen(false);
+                }}
+                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${btnBase}`}
+              >
+                <Redo2 className="h-4 w-4" />
+                <span>{t('common:history.redo')}</span>
+              </button>
+
+              {/* Bookmarks collapsible inline */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setMobileBookmarksExpanded((v) => !v)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 font-medium transition ${btnBase}`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Bookmark className="h-4 w-4" />
+                    <span>{t('common:bookmarks.title')}</span>
+                  </span>
+                  <span className="tabular-nums text-[10px] opacity-65">
+                    {checkpoints.length}/{MAX_CHECKPOINTS}
+                  </span>
+                </button>
+                {mobileBookmarksExpanded && (
+                  <div className={`mt-1 space-y-1.5 rounded-xl border p-2 ${isDark ? 'border-white/8 bg-black/20' : 'border-slate-900/8 bg-slate-900/4'}`}>
+                    {checkpoints.map((cp) => (
+                      <div key={cp.id} className="flex items-center justify-between gap-2 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            restoreCheckpoint(cp.id);
+                            setMobileMoreOpen(false);
+                          }}
+                          className="min-w-0 flex-1 cursor-pointer truncate text-left font-medium hover:text-sky-400"
+                        >
+                          {cp.label} · {t('common:bookmarks.movesAt', { count: cp.moveCount })}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCheckpoint(cp.id)}
+                          aria-label={t('common:bookmarks.delete')}
+                          className="cursor-pointer rounded p-1 text-rose-400"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={checkpoints.length >= MAX_CHECKPOINTS}
+                      onClick={() =>
+                        saveCheckpoint(
+                          t('common:bookmarks.defaultName', { index: checkpoints.length + 1 }),
+                        )
+                      }
+                      className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition disabled:opacity-45 ${
+                        isDark ? 'bg-sky-500/20 text-sky-200' : 'bg-sky-600/12 text-sky-700'
+                      }`}
+                    >
+                      <Plus className="h-3 w-3" />
+                      {checkpoints.length >= MAX_CHECKPOINTS
+                        ? t('common:bookmarks.limitReached', { max: MAX_CHECKPOINTS })
+                        : t('common:bookmarks.save')}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {mode === 'free' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoachOpen(!coachOpen);
+                      setMobileMoreOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium transition ${
+                      coachOpen
+                        ? isDark
+                          ? 'bg-amber-500/20 text-amber-200'
+                          : 'bg-amber-500/15 text-amber-800'
+                        : btnBase
+                    }`}
+                  >
+                    <Lightbulb className="h-4 w-4" />
+                    <span>{t('common:nav.coach')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMacroDrawerOpen(!macroDrawerOpen);
+                      setMobileMoreOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 font-medium transition ${
+                      macroDrawerOpen || activeDrawer === 'macros'
+                        ? isDark
+                          ? 'bg-sky-500/20 text-sky-200'
+                          : 'bg-sky-600/12 text-sky-800'
+                        : btnBase
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Workflow className="h-4 w-4" />
+                      <span>{t('common:nav.macros')}</span>
+                    </span>
+                    {macroRecording && (
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShareModalOpen(true);
+                      setMobileMoreOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 font-medium transition ${btnBase}`}
+                  >
+                    <Share2 className="h-4 w-4" />
+                    <span>{t('common:nav.share')}</span>
+                  </button>
+                </>
+              )}
+
+              <div className={`my-1 h-px ${isDark ? 'bg-white/10' : 'bg-slate-900/10'}`} />
+
+              <div className="grid grid-cols-3 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLanguage(language === 'zh-CN' ? 'en-US' : 'zh-CN')}
+                  className={`flex cursor-pointer items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${btnBase}`}
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>{language === 'zh-CN' ? '中/EN' : 'EN/中'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                  className={`flex cursor-pointer items-center justify-center rounded-xl py-2 transition ${btnBase}`}
+                  aria-label={isDark ? t('common:nav.themeToLight') : t('common:nav.themeToDark')}
+                >
+                  {isDark ? (
+                    <Sun className="h-4 w-4 text-amber-300" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-indigo-600" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openSettings();
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`flex cursor-pointer items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition ${
+                    activeDrawer === 'settings'
+                      ? isDark
+                        ? 'bg-sky-500/25 text-sky-200'
+                        : 'bg-sky-600/15 text-sky-700'
+                      : btnBase
+                  }`}
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  <span>{t('common:nav.settings')}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Desktop Top HUD (>= 768px) — unchanged */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 hidden items-start justify-between gap-2 p-3 md:flex">
       {/* Left: Brand + Puzzle Picker + Mode Switcher */}
       <div className={`pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl ${glassClass}`}>
         <div className="flex items-center gap-1.5 pl-1.5 pr-1">
@@ -613,5 +993,6 @@ export function TopHud() {
         </button>
       </div>
     </header>
+    </>
   );
 }

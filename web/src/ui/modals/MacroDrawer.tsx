@@ -12,6 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store/useAppStore';
 import { FORMULAS } from '../../tutorial/formulas';
+import { SheetHandle } from '../common/SheetHandle';
 
 export function MacroDrawer() {
   const { t } = useTranslation(['common', 'formulas']);
@@ -19,6 +20,7 @@ export function MacroDrawer() {
   const mode = useAppStore((s) => s.mode);
   const theme = useAppStore((s) => s.theme);
   const activeDrawer = useAppStore((s) => s.activeDrawer);
+  const mobileSheetExpanded = useAppStore((s) => s.mobileSheetExpanded);
   const macroDrawerOpen = useAppStore((s) => s.macroDrawerOpen);
   const activePuzzleFile = useAppStore((s) => s.activePuzzleFile);
   const customMacros = useAppStore((s) => s.customMacros);
@@ -68,15 +70,18 @@ export function MacroDrawer() {
   return (
     <aside
       aria-label={t('common:macros.title')}
-      className={`fixed bottom-3 right-3 top-[68px] z-30 flex w-[min(360px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-2xl animate-drawer-in ${
+      className={`fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-2xl transition-[height] duration-300 ease-out animate-sheet-in md:inset-x-auto md:bottom-3 md:right-3 md:top-[68px] md:h-auto md:w-[min(360px,calc(100vw-1.5rem))] md:rounded-3xl md:border-b md:pb-0 md:animate-drawer-in ${
+        mobileSheetExpanded ? 'h-[84dvh]' : 'h-[46dvh]'
+      } ${
         isDark
           ? 'border-white/12 bg-slate-900/88 text-slate-100'
           : 'border-slate-900/12 bg-white/92 text-slate-900'
       }`}
     >
+      <SheetHandle />
       {/* Header */}
       <div
-        className={`flex items-center justify-between border-b px-5 py-3.5 ${
+        className={`flex shrink-0 items-center justify-between border-b px-5 py-2.5 md:py-3.5 ${
           isDark ? 'border-white/10' : 'border-slate-900/10'
         }`}
       >
@@ -104,7 +109,7 @@ export function MacroDrawer() {
       </div>
 
       {/* Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
         {/* Record Custom Macro */}
         <section className={`space-y-2.5 rounded-2xl border p-3.5 ${sectionCard}`}>
           <div className="flex items-center justify-between">

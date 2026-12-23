@@ -17,6 +17,7 @@ import { ShareModal } from './ui/modals/ShareModal';
 import { ActionDock } from './ui/tools/ActionDock';
 import { CoachPopover } from './ui/tools/CoachPopover';
 import { ReplayBar } from './ui/tools/ReplayBar';
+import { TouchTwistBar } from './ui/tools/TouchTwistBar';
 import { getPuzzleDisplayName } from './ui/helpers';
 
 export default function App() {
@@ -74,13 +75,18 @@ export default function App() {
       onNonTwistableClick: (x, y) => {
         useAppStore.getState().showPointerTooltip(x, y, 'toast.nonTwistable');
       },
+      onTouchSelect: (target) => {
+        useAppStore.getState().setSelectedTouchTarget(target);
+      },
     });
 
     useAppStore.getState().attachScene(cubeScene);
     void useAppStore.getState().bootstrap();
 
     const onResize = () => {
-      useAppStore.getState().setNarrowScreen(window.innerWidth < 768);
+      const s = useAppStore.getState();
+      s.setNarrowScreen(window.innerWidth < 768);
+      s.syncViewportOffsets();
     };
 
     const onVisibility = () => {
@@ -179,7 +185,7 @@ export default function App() {
 
   return (
     <main
-      className={`relative h-screen w-screen overflow-hidden select-none transition-colors duration-300 ${
+      className={`relative h-[100dvh] w-screen overflow-hidden overscroll-none select-none transition-colors duration-300 ${
         isDark
           ? 'bg-[radial-gradient(circle_at_50%_42%,#1e293b_0%,#0b1120_58%,#050811_100%)] text-slate-100'
           : 'bg-[radial-gradient(circle_at_50%_42%,#f8fafc_0%,#e2e8f0_65%,#cbd5e1_100%)] text-slate-900'
@@ -196,6 +202,9 @@ export default function App() {
 
       {/* Bottom-center Layer / Piece Filter / Piece Finder Dock */}
       <ActionDock />
+
+      {/* Two-step Anti-Misclick Touch Twist Confirmation Pill */}
+      <TouchTwistBar />
 
       {/* Bottom-center Immersive Replay Bar */}
       <ReplayBar />

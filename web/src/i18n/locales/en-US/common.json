@@ -18,7 +18,19 @@
     "macros": "Macros",
     "coach": "Coach",
     "share": "Share / Import",
+    "more": "More",
     "close": "Close"
+  },
+  "touch": {
+    "twistCCW": "CCW",
+    "twistCW": "CW",
+    "cancel": "Cancel",
+    "selectedCell": "Selected {{color}} cell",
+    "hint": "1-finger 3D · 2-finger 4D/zoom · Tap sticker to twist"
+  },
+  "sheet": {
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "hud": {
     "moves": "{{count}} moves",
@@ -89,7 +101,9 @@
     "cellLabel": "Cell #{{index}}",
     "resetView": "Reset View",
     "bringOuter": "Bring outer cell in",
-    "compactBadge": "{{count}} cells"
+    "compactBadge": "{{count}} cells",
+    "collapse": "Collapse cells",
+    "expand": "Show cells"
   },
   "dock": {
     "layers": "Layers",

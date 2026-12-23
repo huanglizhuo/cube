@@ -74,7 +74,7 @@ export function CoachPopover() {
       role="dialog"
       aria-label={t('common:coach.title')}
       style={{ right: `${rightOffset}px` }}
-      className={`fixed top-[68px] z-30 w-[min(324px,calc(100vw-1.5rem))] rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl transition-[right] duration-300 ease-out ${
+      className={`fixed top-[calc(3.9rem+env(safe-area-inset-top))] z-30 max-h-[calc(50dvh-4.25rem)] w-[min(324px,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl transition-[right] duration-300 ease-out md:top-[68px] md:max-h-[calc(100dvh-6rem)] ${
         isDark
           ? 'border-amber-400/25 bg-slate-900/90 text-slate-100'
           : 'border-amber-500/35 bg-white/94 text-slate-900'

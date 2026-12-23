@@ -23,6 +23,7 @@ import {
 } from '../../tutorial/curriculum';
 import type { ModuleAccent, StepGoal } from '../../tutorial/schema';
 import { useAppStore } from '../../store/useAppStore';
+import { SheetHandle } from '../common/SheetHandle';
 import { DrillsPanel } from './DrillsPanel';
 
 const ACCENT_STYLES: Record<ModuleAccent, string> = {
@@ -37,6 +38,7 @@ export function LearnDrawer() {
   const { t } = useTranslation(['common', 'tutorial']);
 
   const activeDrawer = useAppStore((s) => s.activeDrawer);
+  const mobileSheetExpanded = useAppStore((s) => s.mobileSheetExpanded);
   const theme = useAppStore((s) => s.theme);
   const learnTab = useAppStore((s) => s.learnTab);
   const activeLessonId = useAppStore((s) => s.activeLessonId);
@@ -94,15 +96,18 @@ export function LearnDrawer() {
   return (
     <aside
       aria-label={t('tutorial:title')}
-      className={`fixed bottom-3 right-3 top-[68px] z-30 flex w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-2xl animate-drawer-in ${
+      className={`fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-3xl border border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-2xl transition-[height] duration-300 ease-out animate-sheet-in md:inset-x-auto md:bottom-3 md:right-3 md:top-[68px] md:h-auto md:w-[min(400px,calc(100vw-1.5rem))] md:rounded-3xl md:border-b md:pb-0 md:animate-drawer-in ${
+        mobileSheetExpanded ? 'h-[84dvh]' : 'h-[46dvh]'
+      } ${
         isDark
           ? 'border-white/12 bg-slate-900/90 text-slate-100'
           : 'border-slate-900/12 bg-white/94 text-slate-900'
       }`}
     >
+      <SheetHandle />
       {/* Header */}
       <div
-        className={`flex shrink-0 items-center justify-between border-b px-4 py-3 ${
+        className={`flex shrink-0 items-center justify-between border-b px-4 py-2 md:py-3 ${
           isDark ? 'border-white/10' : 'border-slate-900/10'
         }`}
       >
@@ -191,7 +196,7 @@ export function LearnDrawer() {
       ) : activeLesson && activeStep ? (
         /* ---- Active Lesson Step View ---- */
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -401,7 +406,7 @@ export function LearnDrawer() {
         </div>
       ) : (
         /* ---- Modules & Lessons Overview ---- */
-        <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5">
           {/* Overall Progress Bar */}
           <div className={`space-y-2 rounded-2xl border p-3 ${sectionCard}`}>
             <div className="flex items-center justify-between text-[11px] font-semibold">

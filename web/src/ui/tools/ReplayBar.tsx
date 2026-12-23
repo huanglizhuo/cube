@@ -80,7 +80,7 @@ export function ReplayBar() {
     <div
       role="region"
       aria-label={sourceLabel}
-      className={`fixed bottom-4 left-1/2 z-30 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-3xl border px-4 py-3 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-[min(520px,calc(100vw-212px))] sm:translate-x-0 lg:left-1/2 lg:right-auto lg:w-[min(520px,calc(100vw-2rem))] lg:-translate-x-1/2 ${
+      className={`fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-[calc(100vw-1.5rem)] max-w-[520px] -translate-x-1/2 rounded-3xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-2xl sm:left-auto sm:right-4 sm:w-[min(520px,calc(100vw-212px))] sm:translate-x-0 md:bottom-4 md:px-4 md:py-3 lg:left-1/2 lg:right-auto lg:w-[min(520px,calc(100vw-2rem))] lg:-translate-x-1/2 ${
         isDark
           ? 'border-indigo-400/25 bg-slate-900/86 text-slate-100'
           : 'border-indigo-600/20 bg-white/90 text-slate-900'

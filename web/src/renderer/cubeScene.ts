@@ -59,6 +59,14 @@ export interface ForcedTwistTarget {
   sliceMask: number;
 }
 
+export interface TouchSelectionTarget {
+  sticker: number;
+  polyIndex: number;
+  grip: number;
+  sliceMask: number;
+  face: number;
+}
+
 export interface PickResult {
   sticker: number;
   polyIndex: number;
@@ -164,13 +172,37 @@ export function computeAutoFrameDistance(
   width: number,
   height: number,
   targetFill = TARGET_FRAME_FILL,
+  bottomOffsetPx = 0,
 ): number {
   const safeR = Number.isFinite(maxR) && maxR > 1e-4 ? maxR : 1.0;
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
   const fovRad = THREE.MathUtils.degToRad(fovDeg);
-  const aspect = width / Math.max(1, height);
-  const limitingHalfFov = aspect < 1 ? Math.atan(Math.tan(fovRad * 0.5) * aspect) : fovRad * 0.5;
+  const tanHalfFov = Math.tan(fovRad * 0.5);
+  const aspect = safeW / safeH;
+  const limitingHalfFov = aspect < 1 ? Math.atan(tanHalfFov * aspect) : fovRad * 0.5;
   const sinHalfAngle = Math.sin(Math.atan(targetFill * Math.tan(limitingHalfFov)));
-  return Math.max(1.2, safeR / Math.max(1e-4, sinHalfAngle));
+  const baseDist = Math.max(1.2, safeR / Math.max(1e-4, sinHalfAngle));
+
+  if (bottomOffsetPx <= 0) return baseDist;
+
+  const effectiveHeight = Math.max(200, Math.min(safeH, safeH - bottomOffsetPx));
+  const effVertTan = tanHalfFov * (effectiveHeight / safeH);
+  const bottomDist = Math.max(
+    1.2,
+    safeR / Math.max(1e-4, Math.sin(Math.atan(targetFill * effVertTan))),
+  );
+  return Math.max(baseDist, bottomDist);
+}
+
+function getEffectivePixelRatio(viewportWidth: number): number {
+  const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  const isCoarse =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+  const cap = viewportWidth < 768 || isCoarse ? 1.5 : 2;
+  return Math.min(rawDpr, cap);
 }
 
 export class CubeScene {
@@ -209,12 +241,15 @@ export class CubeScene {
 
   private targetSidebarOffset = 0;
   private currentSidebarOffset = 0;
+  private targetBottomOffset = 0;
+  private currentBottomOffset = 0;
   private width = 1;
   private height = 1;
 
   // Per-sticker visual state flags.
   private hoveredSticker = -1;
   private hoveredPoly = -1;
+  private selectedTouchTarget: TouchSelectionTarget | null = null;
   private filteredStickers: Uint8Array | null = null; // 1 = visible, 0 = ghosted
   private pulsingCubies: Set<number> = new Set();
   private highlightedStickers: Map<number, number> = new Map();
@@ -274,7 +309,7 @@ export class CubeScene {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(getEffectivePixelRatio(this.width));
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.domElement.style.width = '100%';
@@ -340,6 +375,7 @@ export class CubeScene {
     this.forcedTwistTarget = null;
     this.hoveredSticker = -1;
     this.hoveredPoly = -1;
+    this.selectedTouchTarget = null;
     this.filteredStickers = null;
     this.pulsingCubies.clear();
     this.highlightedStickers.clear();
@@ -413,6 +449,7 @@ export class CubeScene {
       this.width,
       this.height,
       TARGET_FRAME_FILL,
+      this.targetBottomOffset,
     );
     this.minCameraDist = Math.max(0.35, this.baseCameraDist * 0.35);
     this.maxCameraDist = this.baseCameraDist * 3.0;
@@ -433,11 +470,18 @@ export class CubeScene {
   private applySidebarViewOffset(): void {
     const w = this.width;
     const h = this.height;
-    if (Math.abs(this.currentSidebarOffset) < 0.25) {
+    if (Math.abs(this.currentSidebarOffset) < 0.25 && Math.abs(this.currentBottomOffset) < 0.25) {
       this.camera.clearViewOffset();
     } else {
-      // Positive sidebar offset shifts viewport center left (negative x offset) so cube clears right drawer.
-      this.camera.setViewOffset(w, h, this.currentSidebarOffset * 0.5, 0, w, h);
+      // Positive sidebar offset shifts cube left; positive bottom offset shifts cube UP above a bottom sheet.
+      this.camera.setViewOffset(
+        w,
+        h,
+        this.currentSidebarOffset * 0.5,
+        this.currentBottomOffset * 0.5,
+        w,
+        h,
+      );
     }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -449,6 +493,7 @@ export class CubeScene {
     if (nextW === this.width && nextH === this.height) return;
     this.width = nextW;
     this.height = nextH;
+    this.renderer.setPixelRatio(getEffectivePixelRatio(nextW));
     this.renderer.setSize(nextW, nextH, false);
     this.frameCacheDirty = true;
     if (this.def) {
@@ -460,6 +505,15 @@ export class CubeScene {
 
   setSidebarOffset(px: number): void {
     this.targetSidebarOffset = Math.max(0, px);
+  }
+
+  setBottomSheetOffset(px: number): void {
+    const next = Math.max(0, px);
+    if (Math.abs(next - this.targetBottomOffset) < 0.25) return;
+    this.targetBottomOffset = next;
+    if (this.def) {
+      this.computeAutoFrame();
+    }
   }
 
   setTheme(theme: ThemeMode): void {
@@ -592,6 +646,30 @@ export class CubeScene {
     this.forcedTwistTarget = target;
     this.flagsDirty = true;
     this.updateHoverArrow();
+  }
+
+  setSelectedTouchTarget(target: TouchSelectionTarget | null): void {
+    this.selectedTouchTarget = target;
+    this.flagsDirty = true;
+    this.updateHoverArrow();
+  }
+
+  getSelectedTouchTarget(): TouchSelectionTarget | null {
+    return this.selectedTouchTarget;
+  }
+
+  /**
+   * Executes a twist on the currently selected touch target (two-step touch confirmation)
+   * and clears the selection so accidental double-twists cannot happen.
+   */
+  commitSelectedTouchTwist(dir: 1 | -1): boolean {
+    const target = this.selectedTouchTarget;
+    if (!target) return false;
+    const ok = this.enqueueTwist(target.grip, dir, target.sliceMask);
+    this.selectedTouchTarget = null;
+    this.flagsDirty = true;
+    this.updateHoverArrow();
+    return ok;
   }
 
   /**
@@ -1038,6 +1116,23 @@ export class CubeScene {
       }
     }
 
+    if (this.selectedTouchTarget) {
+      this.twistArrow.update(
+        this.def,
+        this.selectedTouchTarget.grip,
+        this.selectedTouchTarget.sticker,
+        this.selectedTouchTarget.polyIndex,
+        this.getProjectionParams(),
+        {
+          dirSign: 1,
+          isDragging: false,
+          isDark: this.theme === 'dark',
+          cameraPos: this.camera.position,
+        },
+      );
+      return;
+    }
+
     if (this.hoveredSticker >= 0 && this.hoveredPoly >= 0) {
       const grip = this.def.getGripForPolygon(this.hoveredPoly);
       if (grip >= 0 && this.def.orders[grip] >= 2) {
@@ -1136,7 +1231,9 @@ export class CubeScene {
         ? def.getGripSliceMask(activeTwist.grip, activeTwist.sliceMask)
         : null;
 
-      const hasHover = this.hoveredSticker >= 0;
+      const activeHighlightSticker =
+        this.selectedTouchTarget?.sticker ?? this.hoveredSticker;
+      const hasHover = activeHighlightSticker >= 0;
       const hasPulse = this.pulsingCubies.size > 0;
 
       for (let s = 0; s < nStickers; s++) {
@@ -1153,7 +1250,7 @@ export class CubeScene {
           hl = customHl;
         } else if (hasPulse && this.pulsingCubies.has(cubie)) {
           hl = FLAG_HIGHLIGHT.pulse;
-        } else if (s === this.hoveredSticker) {
+        } else if (s === activeHighlightSticker) {
           hl = FLAG_HIGHLIGHT.hovered;
         } else if (hasHover || hasPulse) {
           hl = FLAG_HIGHLIGHT.dimmed;
@@ -1218,13 +1315,27 @@ export class CubeScene {
   }
 
   private stepAnimations(dtMs: number): void {
-    // 1. Smooth sidebar camera offset interpolation.
+    // 1. Smooth sidebar & bottom-sheet camera offset interpolation.
+    let offsetChanged = false;
     if (Math.abs(this.currentSidebarOffset - this.targetSidebarOffset) > 0.25) {
       const k = 1 - Math.exp(-dtMs * 0.014);
       this.currentSidebarOffset += (this.targetSidebarOffset - this.currentSidebarOffset) * k;
-      this.applySidebarViewOffset();
+      offsetChanged = true;
     } else if (this.currentSidebarOffset !== this.targetSidebarOffset) {
       this.currentSidebarOffset = this.targetSidebarOffset;
+      offsetChanged = true;
+    }
+
+    if (Math.abs(this.currentBottomOffset - this.targetBottomOffset) > 0.25) {
+      const k = 1 - Math.exp(-dtMs * 0.014);
+      this.currentBottomOffset += (this.targetBottomOffset - this.currentBottomOffset) * k;
+      offsetChanged = true;
+    } else if (this.currentBottomOffset !== this.targetBottomOffset) {
+      this.currentBottomOffset = this.targetBottomOffset;
+      offsetChanged = true;
+    }
+
+    if (offsetChanged) {
       this.applySidebarViewOffset();
     }
 

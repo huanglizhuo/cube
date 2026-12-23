@@ -57,8 +57,9 @@ export function ActionDock() {
     return () => window.removeEventListener('mousedown', onPointerDown);
   }, [finderOpen, setFinderOpen]);
 
-  // Hide ActionDock in Formula Sandbox mode (which owns Diff Focus & timeline) or during Replay Mode.
-  if (mode === 'formulas' || replayActive) return null;
+  // Hide ActionDock in Formula Sandbox mode (which owns Diff Focus & timeline), during Replay Mode,
+  // or on mobile (< 768px) when any Bottom Sheet drawer is open.
+  if (mode === 'formulas' || replayActive || (narrowScreen && activeDrawer !== 'none')) return null;
 
   const isDark = theme === 'dark';
   const glassClass = isDark
@@ -79,7 +80,7 @@ export function ActionDock() {
     <div
       ref={finderRef}
       style={drawerOffset > 0 ? { left: `calc(50% - ${drawerOffset / 2}px)` } : undefined}
-      className="fixed bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-300 ease-out"
+      className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-300 ease-out md:bottom-4 md:max-w-[calc(100vw-2rem)]"
     >
       {/* Piece Finder Popover */}
       {finderOpen && (
@@ -239,11 +240,11 @@ export function ActionDock() {
       <SetupHelperBar />
 
       {/* Main Bottom Dock Pill */}
-      <div className={`flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl ${glassClass}`}>
+      <div className={`no-scrollbar flex max-w-[calc(100vw-1rem)] flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl md:max-w-[calc(100vw-2rem)] md:flex-wrap md:justify-center md:overflow-visible ${glassClass}`}>
         {/* Layer selector (only when maxSlices > 1) */}
         {maxSlices > 1 && (
           <>
-            <div className="flex items-center gap-0.5 px-1">
+            <div className="flex shrink-0 items-center gap-0.5 px-1">
               <Layers className="mr-1 h-3.5 w-3.5 opacity-60" />
               {Array.from({ length: maxSlices }, (_, i) => {
                 const bit = 1 << i;
@@ -274,7 +275,7 @@ export function ActionDock() {
         )}
 
         {/* Piece Filter pills */}
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={clearFilterColorCounts}
@@ -339,7 +340,7 @@ export function ActionDock() {
         <button
           type="button"
           onClick={() => setFinderOpen(!finderOpen)}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
+          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
             finderOpen || finderColors.length > 0
               ? isDark
                 ? 'bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/40'
@@ -367,7 +368,7 @@ export function ActionDock() {
               onClick={startSetupRecording}
               disabled={setupPhase !== 'idle'}
               title={t('common:dock.setupTriggerTooltip')}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition disabled:cursor-default ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1 text-[11px] font-semibold transition disabled:cursor-default ${
                 setupPhase !== 'idle'
                   ? isDark
                     ? 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40'

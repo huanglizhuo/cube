@@ -268,4 +268,38 @@ describe('drag-to-twist & overlay helpers', () => {
     // Empty / invalid radius falls back safely without NaN
     expect(computeAutoFrameDistance(0, fovDeg, 1280, 720)).toBeGreaterThanOrEqual(1.2);
   });
+
+  it('computeAutoFrameDistance accounts for bottom-sheet offset without clipping', () => {
+    const def = loadPuzzle('4-3-3_3.mc4d');
+    const frame = def.computeFrame({
+      viewMat: NICE_VIEW_MAT4,
+      faceShrink: 0.60,
+      stickerShrink: 0.65,
+      eyeW: 1.50,
+    });
+    const maxR = computeVisibleBoundingRadius(def, frame);
+    const fovDeg = 36;
+    const fovRad = THREE.MathUtils.degToRad(fovDeg);
+
+    // Tall phone (390x844) with 46% bottom sheet -> effectiveHeight=455.76 > width=390,
+    // so horizontal width still binds (never zooms IN past full-screen width fit).
+    const dPhoneFull = computeAutoFrameDistance(maxR, fovDeg, 390, 844, TARGET_FRAME_FILL, 0);
+    const dPhoneSheet = computeAutoFrameDistance(maxR, fovDeg, 390, 844, TARGET_FRAME_FILL, 844 * 0.46);
+    expect(dPhoneSheet).toBeCloseTo(dPhoneFull, 5);
+
+    // Compact / wide mobile screen (430x640) with 46% bottom sheet -> effectiveHeight=345.6 < width=430,
+    // so camera pulls back to frame 80% of the reduced upper height.
+    const dShortFull = computeAutoFrameDistance(maxR, fovDeg, 430, 640, TARGET_FRAME_FILL, 0);
+    const sheetPx = 640 * 0.46;
+    const effH = Math.max(200, 640 - sheetPx);
+    const dShortSheet = computeAutoFrameDistance(maxR, fovDeg, 430, 640, TARGET_FRAME_FILL, sheetPx);
+    expect(dShortSheet).toBeGreaterThan(dShortFull);
+    const effVertTan = Math.tan(fovRad * 0.5) * (effH / 640);
+    expect(Math.tan(Math.asin(maxR / dShortSheet)) / effVertTan).toBeCloseTo(TARGET_FRAME_FILL, 5);
+
+    // Landscape screen with bottom sheet always increases camera distance.
+    const dLandFull = computeAutoFrameDistance(maxR, fovDeg, 1200, 800, TARGET_FRAME_FILL, 0);
+    const dLandSheet = computeAutoFrameDistance(maxR, fovDeg, 1200, 800, TARGET_FRAME_FILL, 800 * 0.46);
+    expect(dLandSheet).toBeGreaterThan(dLandFull);
+  });
 });

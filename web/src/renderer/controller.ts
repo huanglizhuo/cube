@@ -9,7 +9,7 @@
  * - Drag-to-twist: drag > 16px on twistable sticker shows directional preview;
  *   releasing > 16px commits twist; dragging back < 12px or pressing Escape cancels.
  */
-import type { CubeScene, PickResult } from './cubeScene';
+import type { CubeScene, PickResult, TouchSelectionTarget } from './cubeScene';
 import { computeTwistAnchorAndTangent3D, resolveDragTwist } from './overlays';
 
 export interface CubeControllerOptions {
@@ -21,6 +21,8 @@ export interface CubeControllerOptions {
   onNonTwistableClick?: (clientX: number, clientY: number, grip: number, sticker: number) => void;
   /** Called on hover changes (for cursor/tooltip updates). */
   onHoverChange?: (pick: PickResult | null) => void;
+  /** Called when two-step touch sticker selection changes (null when cleared). */
+  onTouchSelect?: (target: TouchSelectionTarget | null) => void;
   /** Interaction lock (e.g. during guided tutorials). */
   isTwistAllowed?: (pick: PickResult, dir: number, sliceMask: number) => boolean;
 }
@@ -38,9 +40,11 @@ export class CubeController {
 
   private readonly activePointers = new Map<number, { x: number; y: number }>();
   private lastPinchDist = 0;
+  private lastTwoCenter: { x: number; y: number } | null = null;
 
   private dragMode: DragMode = 'none';
   private activePointerId = -1;
+  private downPointerType = 'mouse';
   private downButton = 0;
   private downX = 0;
   private downY = 0;
@@ -77,6 +81,13 @@ export class CubeController {
     return this.opts.getSliceMask?.() ?? 1;
   }
 
+  private clearTouchSelection(): void {
+    if (this.scene.getSelectedTouchTarget() !== null) {
+      this.scene.setSelectedTouchTarget(null);
+      this.opts.onTouchSelect?.(null);
+    }
+  }
+
   private cancelDrag(): void {
     this.dragMode = 'none';
     this.activePointerId = -1;
@@ -91,8 +102,11 @@ export class CubeController {
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && (this.dragMode === 'twist-pending' || this.dragMode === 'twist-drag')) {
-      this.cancelDrag();
+    if (e.key === 'Escape') {
+      if (this.dragMode === 'twist-pending' || this.dragMode === 'twist-drag') {
+        this.cancelDrag();
+      }
+      this.clearTouchSelection();
     }
   };
 
@@ -162,16 +176,26 @@ export class CubeController {
       // Ignore synthetic events without active pointer capture support.
     }
 
-    // Two-finger pinch zoom overrides single-pointer drag.
+    // Two-finger parallel drag (4D rotation) + pinch (zoom) overrides single-pointer drag.
     if (this.activePointers.size === 2) {
       const pts = Array.from(this.activePointers.values());
       this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      this.lastTwoCenter = {
+        x: (pts[0].x + pts[1].x) * 0.5,
+        y: (pts[0].y + pts[1].y) * 0.5,
+      };
+      this.stopInertia();
       this.cancelDrag();
+      return;
+    }
+
+    if (this.activePointers.size > 2) {
       return;
     }
 
     this.stopInertia();
     this.activePointerId = e.pointerId;
+    this.downPointerType = e.pointerType || 'mouse';
     this.downButton = e.button;
     this.downX = e.clientX;
     this.downY = e.clientY;
@@ -222,20 +246,35 @@ export class CubeController {
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
 
-    // Two-finger pinch zoom.
+    // Two-finger parallel drag = 4D rotation AND pinch = zoom simultaneously.
     if (this.activePointers.size === 2) {
       const pts = Array.from(this.activePointers.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const cx = (pts[0].x + pts[1].x) * 0.5;
+      const cy = (pts[0].y + pts[1].y) * 0.5;
+
+      if (this.lastTwoCenter) {
+        const mdx = cx - this.lastTwoCenter.x;
+        const mdy = cy - this.lastTwoCenter.y;
+        if (Math.hypot(mdx, mdy) > 0.1) {
+          const sens4d = 0.0062;
+          this.scene.applyViewRotation4D(mdx * sens4d, mdy * sens4d);
+        }
+      }
+
       if (this.lastPinchDist > 8 && dist > 8) {
         const factor = this.lastPinchDist / dist;
         this.scene.zoomBy(factor);
       }
+
+      this.lastTwoCenter = { x: cx, y: cy };
       this.lastPinchDist = dist;
       return;
     }
 
-    // Pure hover state when not dragging.
+    // Pure hover state when not dragging (mouse / pen only — touch has no hover).
     if (this.dragMode === 'none') {
+      if (e.pointerType === 'touch') return;
       const pick = this.scene.pickSticker(e.clientX, e.clientY);
       this.scene.setHoveredSticker(pick?.sticker ?? -1, pick?.polyIndex ?? -1);
       this.el.style.cursor = pick ? (pick.twistable ? 'pointer' : 'help') : 'grab';
@@ -295,11 +334,15 @@ export class CubeController {
 
     if (resolved.status === 'pending') {
       this.dragValid = false;
+      this.dragMode = 'twist-pending';
       this.scene.setDragPreview(null);
       return;
     }
 
-    // Active drag-to-twist preview (> 16px).
+    // Active drag-to-twist preview (> 16px) — clear any previous touch selection.
+    if (this.downPointerType === 'touch') {
+      this.clearTouchSelection();
+    }
     this.dragMode = 'twist-drag';
     this.dragDir = resolved.dir;
     this.dragValid = true;
@@ -315,6 +358,7 @@ export class CubeController {
     this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) {
       this.lastPinchDist = 0;
+      this.lastTwoCenter = null;
     }
     if (e.pointerId !== this.activePointerId) return;
 
@@ -322,6 +366,7 @@ export class CubeController {
     const pick = this.downPick;
     const mode = this.dragMode;
     const button = this.downButton;
+    const pointerType = this.downPointerType;
     const dragDir = this.dragDir;
     const dragValid = this.dragValid;
 
@@ -333,24 +378,47 @@ export class CubeController {
     this.el.style.cursor = 'grab';
 
     if (mode === 'orbit3d') {
-      this.startInertia();
+      if (pointerType === 'touch' && totalDist <= DRAG_TWIST_COMMIT_PX) {
+        this.clearTouchSelection();
+      } else {
+        this.startInertia();
+      }
       return;
     }
 
     if (mode === 'twist-drag') {
       if (pick && pick.twistable && dragValid) {
+        this.clearTouchSelection();
         this.tryCommitTwist(pick, dragDir);
       }
       return;
     }
 
-    if (mode === 'twist-pending' && pick && totalDist <= CLICK_MOVE_TOLERANCE_PX) {
-      if (!pick.twistable) {
-        this.opts.onNonTwistableClick?.(e.clientX, e.clientY, pick.grip, pick.sticker);
-        return;
+    if (mode === 'twist-pending') {
+      const tapTolerance = pointerType === 'touch' ? DRAG_TWIST_COMMIT_PX : CLICK_MOVE_TOLERANCE_PX;
+      if (pick && totalDist <= tapTolerance) {
+        if (!pick.twistable) {
+          this.clearTouchSelection();
+          this.opts.onNonTwistableClick?.(e.clientX, e.clientY, pick.grip, pick.sticker);
+          return;
+        }
+        if (pointerType === 'touch') {
+          // Two-step anti-misclick: select sticker and show arrow + confirmation bar.
+          const target: TouchSelectionTarget = {
+            sticker: pick.sticker,
+            polyIndex: pick.polyIndex,
+            grip: pick.grip,
+            sliceMask: this.getSliceMask(),
+            face: pick.face,
+          };
+          this.scene.setHoveredSticker(pick.sticker, pick.polyIndex);
+          this.scene.setSelectedTouchTarget(target);
+          this.opts.onTouchSelect?.(target);
+          return;
+        }
+        const dir = button === 2 ? -1 : 1;
+        this.tryCommitTwist(pick, dir);
       }
-      const dir = button === 2 ? -1 : 1;
-      this.tryCommitTwist(pick, dir);
     }
   };
 

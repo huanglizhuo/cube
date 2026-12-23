@@ -51,6 +51,7 @@ import {
   type CubeScene,
   type PaletteMode,
   type ThemeMode,
+  type TouchSelectionTarget,
 } from '../renderer';
 import {
   createDebouncedSaver,
@@ -377,9 +378,12 @@ export interface AppStoreState {
   // Mode & UI panels
   mode: AppMode;
   activeDrawer: DrawerType;
+  mobileSheetExpanded: boolean;
+  cellNavCollapsed: boolean;
   pickerOpen: boolean;
   bookmarksOpen: boolean;
   narrowScreen: boolean;
+  selectedTouchTarget: TouchSelectionTarget | null;
 
   // Live puzzle state
   moveCount: number;
@@ -451,6 +455,12 @@ export interface AppStoreState {
   bootstrap: () => Promise<void>;
   loadPuzzle: (file: string) => Promise<void>;
   setNarrowScreen: (narrow: boolean) => void;
+  syncViewportOffsets: () => void;
+  setMobileSheetExpanded: (expanded: boolean) => void;
+  setCellNavCollapsed: (collapsed: boolean) => void;
+  setSelectedTouchTarget: (target: TouchSelectionTarget | null) => void;
+  clearTouchSelection: () => void;
+  commitTouchTwist: (dir: 1 | -1) => void;
   setFps: (fps: number) => void;
 
   // Navigation & mode
@@ -639,13 +649,25 @@ function scheduleSaveCurrentPuzzle(state: AppStoreState): void {
 
 function syncSceneSidebarOffset(drawer: DrawerType, narrow: boolean): void {
   if (!activeScene) return;
+  if (drawer === 'none') {
+    activeScene.setSidebarOffset(0);
+    activeScene.setBottomSheetOffset(0);
+    return;
+  }
+  if (narrow) {
+    activeScene.setSidebarOffset(0);
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+    activeScene.setBottomSheetOffset(vh * 0.46);
+    return;
+  }
   const px =
     drawer === 'formulas'
       ? FORMULA_DRAWER_OFFSET_PX
       : drawer === 'learn'
         ? LEARN_DRAWER_OFFSET_PX
         : DRAWER_OFFSET_PX;
-  activeScene.setSidebarOffset(drawer === 'none' || narrow ? 0 : px);
+  activeScene.setSidebarOffset(px);
+  activeScene.setBottomSheetOffset(0);
 }
 
 function recomputeAndSyncCoach(forcePulse = false): CoachHint | null {
@@ -1121,9 +1143,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
   mode: 'free',
   activeDrawer: 'none',
+  mobileSheetExpanded: false,
+  cellNavCollapsed: false,
   pickerOpen: false,
   bookmarksOpen: false,
   narrowScreen: typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  selectedTouchTarget: null,
 
   moveCount: 0,
   canUndo: false,
@@ -1446,9 +1471,53 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   setNarrowScreen(narrow) {
-    if (get().narrowScreen === narrow) return;
-    set({ narrowScreen: narrow });
+    const changed = get().narrowScreen !== narrow;
+    if (changed) {
+      set({ narrowScreen: narrow, ...(narrow ? {} : { mobileSheetExpanded: false }) });
+    }
     syncSceneSidebarOffset(get().activeDrawer, narrow);
+  },
+
+  syncViewportOffsets() {
+    syncSceneSidebarOffset(get().activeDrawer, get().narrowScreen);
+  },
+
+  setMobileSheetExpanded(expanded) {
+    set({ mobileSheetExpanded: expanded });
+  },
+
+  setCellNavCollapsed(collapsed) {
+    set({ cellNavCollapsed: collapsed });
+  },
+
+  setSelectedTouchTarget(target) {
+    set({ selectedTouchTarget: target });
+  },
+
+  clearTouchSelection() {
+    activeScene?.setSelectedTouchTarget(null);
+    activeScene?.setHoveredSticker(-1, -1);
+    set({ selectedTouchTarget: null });
+  },
+
+  commitTouchTwist(dir) {
+    const s = get();
+    const target = s.selectedTouchTarget;
+    if (!target || !activeScene) return;
+    if (s.replayActive) {
+      s.clearTouchSelection();
+      return;
+    }
+    if (s.mode === 'formulas') {
+      const allowed = s.checkFollowAlongTwist(target.grip, dir, target.sliceMask);
+      if (!allowed) return;
+    }
+    const ok = activeScene.commitSelectedTouchTwist(dir);
+    activeScene.setHoveredSticker(-1, -1);
+    set({ selectedTouchTarget: null });
+    if (ok) {
+      get().onTwistCommitted({ grip: target.grip, dir, sliceMask: target.sliceMask });
+    }
   },
 
   setFps(fps) {
@@ -1470,7 +1539,15 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     // Returning to Free-play restores snapshot untouched.
     if (mode === 'free') {
       restoreFreePlayFromBackup();
-      set({ mode: 'free', activeDrawer: 'none', macroDrawerOpen: false, bookmarksOpen: false });
+      set({
+        mode: 'free',
+        activeDrawer: 'none',
+        mobileSheetExpanded: false,
+        macroDrawerOpen: false,
+        bookmarksOpen: false,
+        selectedTouchTarget: null,
+      });
+      activeScene?.setSelectedTouchTarget(null);
       syncSceneSidebarOffset('none', get().narrowScreen);
       if (get().tourOpen) applyTourStepSpotlight(get().tourStep, true);
       return;
@@ -1496,13 +1573,16 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       set({
         mode: 'formulas',
         activeDrawer: 'formulas',
+        mobileSheetExpanded: false,
         bookmarksOpen: false,
         pickerOpen: false,
         finderOpen: false,
         timerRunning: false,
         learnDemoPlaying: false,
         drillDemoPlaying: false,
+        selectedTouchTarget: null,
       });
+      activeScene?.setSelectedTouchTarget(null);
       syncSceneSidebarOffset('formulas', get().narrowScreen);
       void get().selectFormula(get().activeFormulaId);
       return;
@@ -1516,13 +1596,16 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     set({
       mode: 'learn',
       activeDrawer: 'learn',
+      mobileSheetExpanded: false,
       bookmarksOpen: false,
       pickerOpen: false,
       timerRunning: false,
       formulaPlaying: false,
       formulaFollowAlong: false,
       formulaFollowDone: false,
+      selectedTouchTarget: null,
     });
+    activeScene?.setSelectedTouchTarget(null);
     syncSceneSidebarOffset('learn', get().narrowScreen);
 
     // Hydrate the active lesson step, active drill, or default preview cube.
@@ -1572,7 +1655,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     if (current === 'macros' && !get().coachOpen) {
       activeScene?.setForcedTwistTarget(null);
     }
-    set({ activeDrawer: next, macroDrawerOpen: false, bookmarksOpen: false });
+    set({ activeDrawer: next, mobileSheetExpanded: false, macroDrawerOpen: false, bookmarksOpen: false });
     syncSceneSidebarOffset(next, get().narrowScreen);
   },
 
@@ -1582,19 +1665,19 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       if (!get().coachOpen) {
         activeScene?.setForcedTwistTarget(null);
       }
-      set({ activeDrawer: 'none', macroDrawerOpen: false });
+      set({ activeDrawer: 'none', mobileSheetExpanded: false, macroDrawerOpen: false });
       syncSceneSidebarOffset('none', get().narrowScreen);
       return;
     }
     if ((drawer === 'formulas' || drawer === 'learn') && get().mode !== 'free') {
       restoreFreePlayFromBackup();
-      set({ activeDrawer: 'none', macroDrawerOpen: false, mode: 'free' });
+      set({ activeDrawer: 'none', mobileSheetExpanded: false, macroDrawerOpen: false, mode: 'free' });
       syncSceneSidebarOffset('none', get().narrowScreen);
       if (get().tourOpen) applyTourStepSpotlight(get().tourStep, true);
       return;
     }
     const nextMode: AppMode = drawer === 'learn' || drawer === 'formulas' ? 'free' : get().mode;
-    set({ activeDrawer: 'none', macroDrawerOpen: false, mode: nextMode });
+    set({ activeDrawer: 'none', mobileSheetExpanded: false, macroDrawerOpen: false, mode: nextMode });
     syncSceneSidebarOffset('none', get().narrowScreen);
   },
 
@@ -1813,6 +1896,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     };
 
     const moves = activeState.scramble(level);
+    activeScene?.setSelectedTouchTarget(null);
     activeScene?.syncState(true);
 
     const isFull = level === 'full';
@@ -1830,6 +1914,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       timerRunning: isFull,
       timerPausedReason: 'none',
       resultSummary: null,
+      selectedTouchTarget: null,
     });
     get().syncDerivedState();
     scheduleSaveCurrentPuzzle(get());
@@ -1856,6 +1941,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     };
 
     activeState.reset();
+    activeScene?.setSelectedTouchTarget(null);
     activeScene?.syncState(true);
 
     set({
@@ -1865,6 +1951,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       timerRunning: false,
       timerPausedReason: 'none',
       resultSummary: null,
+      selectedTouchTarget: null,
     });
     get().syncDerivedState();
     scheduleSaveCurrentPuzzle(get());
@@ -1878,6 +1965,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
   undo() {
     if (get().replayActive) return;
+    if (get().selectedTouchTarget) {
+      get().clearTouchSelection();
+    }
     const mode = get().mode;
     if (mode === 'formulas') {
       get().formulaStepBack();
@@ -1939,6 +2029,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
   redo() {
     if (get().replayActive) return;
+    if (get().selectedTouchTarget) {
+      get().clearTouchSelection();
+    }
     const mode = get().mode;
     if (mode === 'learn') {
       if (!learnDef || !learnState || !learnState.canRedo()) return;

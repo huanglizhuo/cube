@@ -148,7 +148,7 @@ export function OnboardingTour() {
     <div
       role="dialog"
       aria-label={t('tutorial:startTour')}
-      className={`fixed bottom-20 right-4 z-40 w-[min(360px,calc(100vw-2rem))] rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl animate-toast-in ${
+      className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 max-h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[calc(100vw-1.5rem)] max-w-[360px] -translate-x-1/2 overflow-y-auto overscroll-contain rounded-3xl border p-4 shadow-2xl backdrop-blur-2xl animate-toast-in md:bottom-20 md:left-auto md:right-4 md:w-[min(360px,calc(100vw-2rem))] md:translate-x-0 ${
         isDark
           ? 'border-sky-400/25 bg-slate-900/92 text-slate-100'
           : 'border-sky-600/25 bg-white/95 text-slate-900'

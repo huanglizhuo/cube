@@ -9,6 +9,8 @@ export function UndoToast() {
   const mode = useAppStore((s) => s.mode);
   const setupPhase = useAppStore((s) => s.setupPhase);
   const replayActive = useAppStore((s) => s.replayActive);
+  const narrowScreen = useAppStore((s) => s.narrowScreen);
+  const activeDrawer = useAppStore((s) => s.activeDrawer);
   const triggerToastUndo = useAppStore((s) => s.triggerToastUndo);
   const dismissUndoToast = useAppStore((s) => s.dismissUndoToast);
 
@@ -16,15 +18,17 @@ export function UndoToast() {
 
   const isDark = theme === 'dark';
   const bottomClass =
-    (mode === 'free' && setupPhase !== 'idle') || replayActive
-      ? 'bottom-40'
-      : 'bottom-24';
+    narrowScreen && activeDrawer !== 'none'
+      ? 'bottom-[calc(46dvh+0.75rem)]'
+      : (mode === 'free' && setupPhase !== 'idle') || replayActive
+        ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))] md:bottom-40'
+        : 'bottom-[calc(7.3rem+env(safe-area-inset-bottom))] md:bottom-24';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed ${bottomClass} left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-xs font-medium shadow-2xl backdrop-blur-xl transition-all animate-toast-in ${
+      className={`fixed ${bottomClass} left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-full border px-4 py-2 text-xs font-medium shadow-2xl backdrop-blur-xl transition-all animate-toast-in ${
         isDark
           ? 'border-white/15 bg-slate-900/90 text-slate-100'
           : 'border-slate-900/12 bg-white/92 text-slate-900'
