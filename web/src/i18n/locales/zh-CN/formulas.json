@@ -1,0 +1,87 @@
+{
+  "title": "公式沙盒",
+  "subtitle": "执行前/后对比 · 3D 轮换箭头",
+  "categories": {
+    "all": "全部",
+    "basics": "入门基础",
+    "edges_2c": "2色棱块",
+    "corners_3c": "3色面角",
+    "hyper_4c": "4色超角"
+  },
+  "badges": {
+    "pure": "纯净",
+    "moves": "{{count}} 步"
+  },
+  "before": "执行前",
+  "after": "执行后",
+  "diffFocus": "差异聚焦",
+  "cycleArrows": "3D 箭头",
+  "play": "播放",
+  "pause": "暂停",
+  "stepBack": "上一步",
+  "stepForward": "下一步",
+  "slowMo": "0.5× 慢放",
+  "inverse": "逆公式",
+  "reset": "重置",
+  "followAlong": "跟着练",
+  "followAlongStop": "退出练习",
+  "followAlongPrompt": "第 {{step}}/{{total}} 步：请转动 {{cell}} 胞体（第 {{layer}} 层，{{dir}}）",
+  "followAlongWrong": "方向或位置不太对 — 请转动高亮的 {{cell}} 胞体（第 {{layer}} 层，{{dir}}）",
+  "followAlongDone": "太棒了！你已亲手完成《{{name}}》全部 {{total}} 步！",
+  "stepTimeline": "步骤时间轴",
+  "stepProgress": "步骤 {{current}} / {{total}}",
+  "dirCW": "顺时针",
+  "dirCCW": "逆时针",
+  "layerShort": "{{index}}层",
+  "summary": {
+    "cyclePart": "{{count}} 组 {{length}}-循环（{{colors}}色）",
+    "flipPart": "{{count}} 个翻色（{{colors}}色）",
+    "unchanged": "其余 {{count}} 块不变",
+    "noChanges": "无变化"
+  },
+  "formulaList": "精选公式库",
+  "selectedFormula": "当前公式",
+  "emptyCategory": "该分类下暂无公式。",
+  "items": {
+    "basicCommutator": {
+      "title": "基础 4D 交换子",
+      "desc": "将 3D 魔方的 [R, U] 直接搬到 4D：短短 4 步就会同时影响 20 个块（跨 2/3/4 色层）。"
+    },
+    "nested3cPair": {
+      "title": "嵌套 3 色双三循环",
+      "desc": "嵌套交换子 [[R, Uᴍ], F]，把影响范围精确收敛到 3 色面角（两组三循环）。"
+    },
+    "edge3Cycle": {
+      "title": "2 色棱三循环（纯净）",
+      "desc": "中层交换子公式：纯净轮换 3 个 2 色棱块，0 翻色，其余 77 块纹丝不动。"
+    },
+    "edgeDouble3Cycle": {
+      "title": "2 色棱双三循环",
+      "desc": "同时轮换两组互不重叠的 2 色棱块（共 6 块），适合阶段初期快速归位。"
+    },
+    "corner3Cycle": {
+      "title": "3 色面角三循环（纯净）",
+      "desc": "12 步纯净交换子：精确轮换 3 个 3 色面角，完全不打乱任何棱块和超角。"
+    },
+    "corner2Twist": {
+      "title": "3 色面角双翻色（纯净）",
+      "desc": "原地调整 2 个 3 色面角的朝向，位置与其余 78 个块全部保持原样。"
+    },
+    "hyper2x4Cycle": {
+      "title": "2⁴ 超角三循环（纯净）",
+      "desc": "2⁴ 入门终局核心公式：仅用 10 步纯净轮换 3 个 4 色超角。"
+    },
+    "hyper2x4Twist": {
+      "title": "2⁴ 超角双翻色（纯净）",
+      "desc": "在 2⁴ 上原地扭转 2 个 4 色超角的朝向，位置完全不变。"
+    },
+    "hyper3x4Cycle": {
+      "title": "3⁴ 超角三循环（纯净）",
+      "desc": "将 2⁴ 公式执行两遍即可抵消 3 色副作用，得到 3⁴ 上纯净的 4 色超角三循环。"
+    },
+    "hyper3x4Twist": {
+      "title": "3⁴ 超角双翻色（纯净）",
+      "desc": "将 2⁴ 翻色公式执行两遍，抵消副作用后实现 3⁴ 上 2 个 4 色超角的纯净原地扭转。"
+    }
+  }
+}

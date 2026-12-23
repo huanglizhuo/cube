@@ -1,0 +1,20 @@
+[
+  {"file": "4-3-3_2.mc4d", "schlafli": "{4,3,3}", "length": 2, "name": "Hypercube", "faces": 8, "stickers": 64, "cubies": 16},
+  {"file": "4-3-3_3.mc4d", "schlafli": "{4,3,3}", "length": 3, "name": "Hypercube", "faces": 8, "stickers": 216, "cubies": 80},
+  {"file": "4-3-3_4.mc4d", "schlafli": "{4,3,3}", "length": 4, "name": "Hypercube", "faces": 8, "stickers": 512, "cubies": 240},
+  {"file": "4-3-3_5.mc4d", "schlafli": "{4,3,3}", "length": 5, "name": "Hypercube", "faces": 8, "stickers": 1000, "cubies": 544},
+  {"file": "4-3-3_6.mc4d", "schlafli": "{4,3,3}", "length": 6, "name": "Hypercube", "faces": 8, "stickers": 1728, "cubies": 1040},
+  {"file": "4-3-3_7.mc4d", "schlafli": "{4,3,3}", "length": 7, "name": "Hypercube", "faces": 8, "stickers": 2744, "cubies": 1776},
+  {"file": "3-3-3_2.mc4d", "schlafli": "{3,3,3}", "length": 2, "name": "Simplex", "faces": 5, "stickers": 25, "cubies": 6},
+  {"file": "3-3-3_3.mc4d", "schlafli": "{3,3,3}", "length": 3, "name": "Simplex", "faces": 5, "stickers": 75, "cubies": 25},
+  {"file": "3-3-3_4.mc4d", "schlafli": "{3,3,3}", "length": 4, "name": "Simplex", "faces": 5, "stickers": 170, "cubies": 70},
+  {"file": "3-3-3_5.mc4d", "schlafli": "{3,3,3}", "length": 5, "name": "Simplex", "faces": 5, "stickers": 325, "cubies": 155},
+  {"file": "3x4_3.mc4d", "schlafli": "{3}x{4}", "length": 3, "name": "Triangular Duoprism", "faces": 7, "stickers": 189, "cubies": 78},
+  {"file": "5x4_3.mc4d", "schlafli": "{5}x{4}", "length": 3, "name": "Pentagonal Duoprism", "faces": 9, "stickers": 267, "cubies": 98},
+  {"file": "6x4_3.mc4d", "schlafli": "{6}x{4}", "length": 3, "name": "Hexagonal Duoprism", "faces": 10, "stickers": 318, "cubies": 116},
+  {"file": "3x3_3.mc4d", "schlafli": "{3}x{3}", "length": 3, "name": "", "faces": 6, "stickers": 162, "cubies": 72},
+  {"file": "5x5_3.mc4d", "schlafli": "{5}x{5}", "length": 3, "name": "", "faces": 10, "stickers": 330, "cubies": 120},
+  {"file": "6x6_3.mc4d", "schlafli": "{6}x{6}", "length": 3, "name": "", "faces": 12, "stickers": 468, "cubies": 168},
+  {"file": "5-3x_3.mc4d", "schlafli": "{5,3}x{}", "length": 3, "name": "Dodecahedral Prism", "faces": 14, "stickers": 522, "cubies": 188},
+  {"file": "5-3-3_3.mc4d", "schlafli": "{5,3,3}", "length": 3, "name": "Hypermegaminx (BIG!)", "faces": 120, "stickers": 7560, "cubies": 2640}
+]

@@ -1,0 +1,87 @@
+{
+  "title": "Formula Sandbox",
+  "subtitle": "Before / After Diff · 3D Cycle Arrows",
+  "categories": {
+    "all": "All",
+    "basics": "Basics",
+    "edges_2c": "2c Edges",
+    "corners_3c": "3c Corners",
+    "hyper_4c": "4c Hyper"
+  },
+  "badges": {
+    "pure": "Pure",
+    "moves": "{{count}} moves"
+  },
+  "before": "Before",
+  "after": "After",
+  "diffFocus": "Diff Focus",
+  "cycleArrows": "3D Arrows",
+  "play": "Play",
+  "pause": "Pause",
+  "stepBack": "Step Back",
+  "stepForward": "Step Forward",
+  "slowMo": "0.5×",
+  "inverse": "Inverse",
+  "reset": "Reset",
+  "followAlong": "Follow Along",
+  "followAlongStop": "Stop Practice",
+  "followAlongPrompt": "Step {{step}}/{{total}}: Twist {{cell}} cell (L{{layer}}, {{dir}})",
+  "followAlongWrong": "Not quite — try twisting the highlighted {{cell}} cell (L{{layer}}, {{dir}})",
+  "followAlongDone": "Awesome! You completed all {{total}} steps of {{name}}!",
+  "stepTimeline": "Move Timeline",
+  "stepProgress": "Step {{current}} / {{total}}",
+  "dirCW": "CW",
+  "dirCCW": "CCW",
+  "layerShort": "L{{index}}",
+  "summary": {
+    "cyclePart": "{{count}} × {{length}}-cycle ({{colors}}c)",
+    "flipPart": "{{count}} × flip ({{colors}}c)",
+    "unchanged": "{{count}} unchanged",
+    "noChanges": "No changes"
+  },
+  "formulaList": "Formula Library",
+  "selectedFormula": "Active Formula",
+  "emptyCategory": "No formulas in this category.",
+  "items": {
+    "basicCommutator": {
+      "title": "Basic 4D Commutator",
+      "desc": "Direct 3D→4D lift of [R, U]. Notice how a 4-move commutator still disturbs 20 pieces across 2c, 3c, and 4c layers."
+    },
+    "nested3cPair": {
+      "title": "Nested 3c Double Cycle",
+      "desc": "A nested commutator [[R, Uᴍ], F] that narrows impact down to only 3-color face corners (two 3-cycles)."
+    },
+    "edge3Cycle": {
+      "title": "2c Edge 3-Cycle (Pure)",
+      "desc": "Pure middle-slice commutator cycling exactly 3 two-color edges with zero flips and 77 untouched cubies."
+    },
+    "edgeDouble3Cycle": {
+      "title": "2c Edge Double 3-Cycle",
+      "desc": "Cycles two disjoint trios of 2-color edges simultaneously—useful for pairing multiple edges efficiently."
+    },
+    "corner3Cycle": {
+      "title": "3c Face-Corner 3-Cycle (Pure)",
+      "desc": "Pure 12-move commutator cycling exactly 3 three-color face corners without touching any edges or hyper-corners."
+    },
+    "corner2Twist": {
+      "title": "3c Face-Corner 2-Twist (Pure)",
+      "desc": "In-place commutator twisting 2 three-color face corners while keeping every other cubie solved."
+    },
+    "hyper2x4Cycle": {
+      "title": "2⁴ Hyper-Corner 3-Cycle (Pure)",
+      "desc": "Essential 2⁴ endgame commutator: cycles exactly 3 four-color hyper-corners in 10 moves."
+    },
+    "hyper2x4Twist": {
+      "title": "2⁴ Hyper-Corner 2-Twist (Pure)",
+      "desc": "Pure orientation twist for 2 four-color hyper-corners on the 2⁴ without moving any positions."
+    },
+    "hyper3x4Cycle": {
+      "title": "3⁴ Hyper-Corner 3-Cycle (Pure)",
+      "desc": "Squaring the 2⁴ commutator cancels the 3c edge flips, yielding a pure 4-color hyper-corner 3-cycle on 3⁴."
+    },
+    "hyper3x4Twist": {
+      "title": "3⁴ Hyper-Corner 2-Twist (Pure)",
+      "desc": "Squaring the 2⁴ twist cancels side effects on 3⁴, leaving a pure in-place twist of 2 hyper-corners."
+    }
+  }
+}

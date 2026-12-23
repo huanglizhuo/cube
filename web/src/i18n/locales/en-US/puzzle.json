@@ -1,0 +1,62 @@
+{
+  "picker": {
+    "title": "Choose a 4D Puzzle",
+    "subtitle": "Progress is saved automatically for each puzzle",
+    "faces": "{{count}} cells",
+    "stickers": "{{count}} stickers",
+    "cubies": "{{count}} pieces",
+    "bestTime": "Best {{time}}",
+    "bestMoves": "Best {{count}} moves",
+    "solvedCount": "Solved {{count}}×",
+    "active": "Active"
+  },
+  "families": {
+    "hypercube": "Hypercube",
+    "simplex": "Simplex",
+    "duoprism": "Duoprism",
+    "prism_120": "Prism & 120-Cell"
+  },
+  "badges": {
+    "starter2x4": "2⁴ Starter",
+    "classic3x4": "3⁴ Classic",
+    "heavy": "Huge"
+  },
+  "names": {
+    "4-3-3_2": "2×2×2×2 Hypercube",
+    "4-3-3_3": "3×3×3×3 Hypercube",
+    "4-3-3_4": "4×4×4×4 Hypercube",
+    "4-3-3_5": "5×5×5×5 Hypercube",
+    "4-3-3_6": "6×6×6×6 Hypercube",
+    "4-3-3_7": "7×7×7×7 Hypercube",
+    "3-3-3_2": "2-Layer Simplex",
+    "3-3-3_3": "3-Layer Simplex",
+    "3-3-3_4": "4-Layer Simplex",
+    "3-3-3_5": "5-Layer Simplex",
+    "3x4_3": "Triangular Duoprism (3×4)",
+    "5x4_3": "Pentagonal Duoprism (5×4)",
+    "6x4_3": "Hexagonal Duoprism (6×4)",
+    "3x3_3": "3×3 Duoprism",
+    "5x5_3": "5×5 Duoprism",
+    "6x6_3": "6×6 Duoprism",
+    "5-3x_3": "Dodecahedral Prism",
+    "5-3-3_3": "120-Cell Hypermegaminx"
+  },
+  "pieceTypes": {
+    "1": "1c Center",
+    "2": "2c Edge",
+    "3": "3c Corner",
+    "4": "4c Peak",
+    "other": "{{count}}c Piece"
+  },
+  "hypercubeColors": {
+    "0": "White",
+    "1": "Yellow",
+    "2": "Blue",
+    "3": "Green",
+    "4": "Red",
+    "5": "Orange",
+    "6": "Violet",
+    "7": "Cyan"
+  },
+  "genericColor": "Color {{index}}"
+}

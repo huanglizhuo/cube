@@ -1,0 +1,372 @@
+{
+  "title": "Interactive Curriculum",
+  "subtitle": "5 Modules · Endgame Micro-Drills",
+  "startTour": "Replay 4D Tour",
+  "tabs": {
+    "courses": "Courses",
+    "drills": "Micro-Drills"
+  },
+  "progress": {
+    "overall": "{{done}} / {{total}} lessons done",
+    "drills": "{{done}} / {{total}} drills cleared",
+    "moduleCount": "{{done}}/{{total}}",
+    "minutes": "~{{min}} min"
+  },
+  "nav": {
+    "backToCourses": "All Courses",
+    "backToDrills": "All Drills",
+    "stepOf": "Step {{current}} / {{total}}",
+    "prev": "Prev",
+    "next": "Next",
+    "completeLesson": "Complete Lesson",
+    "completed": "Completed",
+    "lessonCompleteToast": "Lesson completed: {{title}}!",
+    "drillCompleteToast": "Drill cleared: {{title}} ({{moves}} moves)!"
+  },
+  "actions": {
+    "resetStep": "Reset Step",
+    "watchDemo": "Watch Demo",
+    "stopDemo": "Stop Demo",
+    "openFormula": "Open in Formula Sandbox",
+    "newVariant": "New Variant",
+    "resetDrill": "Reset Drill",
+    "hintFormula": "Hint: View Formula",
+    "hintToggle": "Show Hint",
+    "watchSolution": "Watch Solution"
+  },
+  "tips": {
+    "label": "3D → 4D Transfer Tip"
+  },
+  "goals": {
+    "read": "Read to continue",
+    "readDone": "Ready — continue when you're set",
+    "solvedWaiting": "Solve the puzzle completely",
+    "solvedDone": "Goal met: puzzle fully solved!",
+    "colorWaiting": "Solve all {{count}}-color pieces",
+    "colorDone": "Goal met: all {{count}}-color pieces solved!",
+    "twistWaiting": "Make 1 twist on the puzzle",
+    "twistDone": "Goal met: twist completed!",
+    "cellWaiting": "Switch the center cell using Cell Navigator",
+    "cellDone": "Goal met: center cell switched!",
+    "filterWaiting": "Try Piece Filter or Piece Finder in the dock",
+    "filterDone": "Goal met: filter / finder used!"
+  },
+  "modules": {
+    "m1": {
+      "title": "Module 1: Basics & 4D Structure",
+      "desc": "Recognize 1/2/3/4-color pieces, switch cells, and master filtering."
+    },
+    "m2": {
+      "title": "Module 2: 2⁴ Quick Solve",
+      "desc": "Only 16 hyper-corners — earn your first full 4D solve in minutes."
+    },
+    "m3": {
+      "title": "Module 3: 3⁴ Stage 1 — 2c Edges",
+      "desc": "Treat 2c pieces as 3D edges: intuitive insertion and pure 3-cycle."
+    },
+    "m4": {
+      "title": "Module 4: 3⁴ Stage 2 — 3c Face-Corners",
+      "desc": "Transfer 3D corner skills: pure 3c 3-cycle and in-place twist."
+    },
+    "m5": {
+      "title": "Module 5: 3⁴ Endgame — 4c Hyper-Corners",
+      "desc": "Position and orient the 16 hyper-corners to conquer the full 3⁴."
+    }
+  },
+  "lessons": {
+    "m1l1": {
+      "title": "1.1 Four Piece Types (1/2/3/4c)",
+      "summary": "Isolate centers, edges, face-corners, and hyper-corners one layer at a time.",
+      "steps": {
+        "s1": {
+          "title": "3⁴ has 80 pieces in 4 clear types",
+          "desc": "The 3⁴ hypercube contains 8 one-color centers, 24 two-color edges, 32 three-color face-corners, and 16 four-color hyper-corners. Just like a 3D cube, centers never move relative to each other.",
+          "tip": "A 3D cube has 1/2/3-color pieces; adding a 4th dimension simply introduces 4-color hyper-corners."
+        },
+        "s2": {
+          "title": "2-Color Edges (24 pieces)",
+          "desc": "The canvas is now filtered to show only 2-color edges. They sit between two adjacent cells and form Stage 1 of solving 3⁴.",
+          "tip": "Think of 2c edges as 3D cube edges — each shares two colors."
+        },
+        "s3": {
+          "title": "3-Color Face-Corners (32 pieces)",
+          "desc": "Now only the 3-color face-corners are highlighted. Sitting where three cells meet, they are the most numerous piece type (32).",
+          "tip": "Treat 3c face-corners just like 3D cube corners — your 3D intuition transfers directly!"
+        },
+        "s4": {
+          "title": "4-Color Hyper-Corners (16 pieces)",
+          "desc": "These 16 hyper-corners live at the outermost vertices where 4 cells meet. They are unique to 4D and saved for the finale.",
+          "tip": "A 3D cube has 8 corners (2³); a 4D hypercube has 16 hyper-corners (2⁴)."
+        }
+      }
+    },
+    "m1l2": {
+      "title": "1.2 3D Orbit vs 4D Cell Swap",
+      "summary": "Know when to orbit your camera vs rotate the hidden 8th cell into view.",
+      "steps": {
+        "s1": {
+          "title": "Swap the center cell",
+          "desc": "Left-dragging empty space only orbits in 3D. To pull another cell — including the hidden 8th outer cell — to the center, click any swatch in the bottom-left Cell Navigator!",
+          "tip": "Clicking a cell swatch performs a whole-cube 4D rotation, like a 3D cube's y or x rotation."
+        },
+        "s2": {
+          "title": "Make a 4D slice twist",
+          "desc": "Click or drag (>16px) any twistable sticker to turn an entire 3D cell and its neighboring stickers. Press Ctrl/Cmd+Z anytime to undo!",
+          "tip": "Twisting a 4D cell is just like turning a 2D face on a 3D cube."
+        }
+      }
+    },
+    "m1l3": {
+      "title": "1.3 Piece Filter & Finder",
+      "summary": "Ghost out distracting layers and locate any piece across all 8 cells instantly.",
+      "steps": {
+        "s1": {
+          "title": "Try the filter or finder in the bottom dock",
+          "desc": "We applied 2 setup twists. Click \"2c\", \"Unsolved\", or \"Finder\" in the bottom Action Dock to spotlight exactly what you need!",
+          "tip": "Filtered-out pieces become ghosted and ignore mouse picks so you never click the wrong piece."
+        },
+        "s2": {
+          "title": "Filter per stage during real solves",
+          "desc": "During a full 3⁴ solve, keep \"2c + Unsolved\" → \"3c + Unsolved\" → \"4c\" active. Focusing on one piece family at a time slashes cognitive load!"
+        }
+      }
+    },
+    "m2l1": {
+      "title": "2.1 Understanding 2⁴ (16 Hyper-Corners)",
+      "summary": "Warm up on the 2⁴ hypercube to build smooth 4D intuition.",
+      "steps": {
+        "s1": {
+          "title": "2⁴ is the 4D Pocket Cube",
+          "desc": "We switched to 2⁴ (2×2×2×2). There are no centers or edges — just 16 four-color hyper-corners arranged into eight 2×2×2 cells.",
+          "tip": "Just like a 2×2×2 cube: solve one cell first, then finish the opposite last cell with commutators."
+        },
+        "s2": {
+          "title": "Try twisting the 2⁴",
+          "desc": "Click or drag any sticker on the 2⁴ to complete 1 twist and watch an entire 2×2×2 cell turn together."
+        }
+      }
+    },
+    "m2l2": {
+      "title": "2.2 First 3D Cell (2-Move Guided Solve)",
+      "summary": "Undo a 2-move scramble intuitively to feel your first complete 4D solve.",
+      "steps": {
+        "s1": {
+          "title": "Solve 2⁴ in 2 moves",
+          "desc": "This 2⁴ is just 2 moves from solved! Spot the misaligned 2×2×2 cell and restore it. Use \"Watch Demo\" for a slow-motion walkthrough if needed.",
+          "tip": "Look for a cell whose 8 hyper-corners can align in a single 90° turn."
+        }
+      }
+    },
+    "m2l3": {
+      "title": "2.3 Last Cell: 4c 3-Cycle & Twist",
+      "summary": "Learn the two pure commutators that finish any 2⁴ last cell.",
+      "steps": {
+        "s1": {
+          "title": "Pure 4c Hyper-Corner 3-Cycle",
+          "desc": "Only 3 hyper-corners are cycled! Open the Formula Sandbox to inspect the 3D cycle arrows and Follow Along, or hit \"Watch Demo\" to watch the 10-move solution.",
+          "tip": "Like a 3D A-perm PLL, this commutator cycles just 3 hyper-corners and leaves the other 13 untouched."
+        },
+        "s2": {
+          "title": "Pure 4c Hyper-Corner 2-Twist",
+          "desc": "All 16 pieces are in place — only 2 hyper-corners are twisted in place. Use the pure 2-twist commutator to orient them!",
+          "tip": "Like a 3D OLL twist, it rotates pieces in place without changing any positions."
+        }
+      }
+    },
+    "m3l1": {
+      "title": "3.1 2c Edges = 3D Cube Edges",
+      "summary": "Return to 3⁴ and focus purely on the 24 two-color edges.",
+      "steps": {
+        "s1": {
+          "title": "Spotlight the 24 two-color edges",
+          "desc": "Stage 1 of 3⁴ focuses strictly on the 2c edges (automatically highlighted). They sit between adjacent cells, just like the 12 edges of a 3D cube.",
+          "tip": "Solving 2c → 3c → 4c is the cleanest, lowest-stress path to solving 3⁴."
+        },
+        "s2": {
+          "title": "Watch edges move during a twist",
+          "desc": "Make 1 twist anywhere and observe how only the edges around that cell move while centers anchor the colors."
+        }
+      }
+    },
+    "m3l2": {
+      "title": "3.2 Intuitive Edge Insertion",
+      "summary": "Insert displaced 2c edges naturally without memorizing algorithms.",
+      "steps": {
+        "s1": {
+          "title": "Restore all 2c edges in 2 moves",
+          "desc": "The canvas focuses on 2c edges, only 2 twists away from solved. Solve them yourself or click \"Watch Demo\" to see the path.",
+          "tip": "Most 2c edges go home intuitively — just like building a 3D cross and F2L pairs."
+        }
+      }
+    },
+    "m3l3": {
+      "title": "3.3 Last-Cell 2c 3-Cycle",
+      "summary": "Finish the remaining 2c edges cleanly with a middle-slice commutator.",
+      "steps": {
+        "s1": {
+          "title": "Pure 2c Edge 3-Cycle",
+          "desc": "Only 3 two-color edges are out of place! Open the Formula Sandbox to see the 3D cycle arrows and practice Follow Along, or watch the slow-mo demo.",
+          "tip": "Think Setup + Commutator + Undo Setup: middle-slice (L2) turns isolate the 3 target edges."
+        }
+      }
+    },
+    "m4l1": {
+      "title": "4.1 3c Corners = 3D Cube Corners",
+      "summary": "Transfer your 3D corner intuition directly onto the 32 face-corners.",
+      "steps": {
+        "s1": {
+          "title": "Meet the 32 three-color face-corners",
+          "desc": "We filtered to the 3c face-corners. Each sits where 3 cells meet — identical in role to the 3-color corners on a standard 3×3×3 cube!",
+          "tip": "3c face-corners mirror 3D corner logic almost 1-to-1."
+        },
+        "s2": {
+          "title": "1-move face-corner return",
+          "desc": "One layer was turned out of place. Rotate it back to solve all 32 three-color face-corners!"
+        }
+      }
+    },
+    "m4l2": {
+      "title": "4.2 Pure 3c Face-Corner 3-Cycle",
+      "summary": "Cycle exactly 3 face-corners without disturbing any edges or hyper-corners.",
+      "steps": {
+        "s1": {
+          "title": "Cycle 3 face-corners cleanly",
+          "desc": "All 2c edges and 4c hyper-corners are already solved — only 3 face-corners need a cycle. Open Formula Sandbox to explore the zero-side-effect diff!",
+          "tip": "Analogous to a 3D Niklas commutator [R, U' L' U]: isolate 3 corners, swap, undo."
+        }
+      }
+    },
+    "m4l3": {
+      "title": "4.3 Pure 3c Corner Twist",
+      "summary": "Correct orientation of 2 face-corners in place without moving positions.",
+      "steps": {
+        "s1": {
+          "title": "Twist 2 face-corners in place",
+          "desc": "Both corners sit in their home slots, just rotated wrong. Hit \"Watch Demo\" or open the Formula Sandbox to practice Follow Along!",
+          "tip": "Taking the commutator of a 3-cycle with one extra turn converts a cycle into a pure in-place twist."
+        }
+      }
+    },
+    "m5l1": {
+      "title": "5.1 Positioning 4c Hyper-Corners",
+      "summary": "Final stage: cycle the 16 hyper-corners using the squared 2⁴ commutator.",
+      "steps": {
+        "s1": {
+          "title": "Pure 3⁴ Hyper-Corner 3-Cycle",
+          "desc": "Focus is now on the final 16 hyper-corners. Repeating the 2⁴ 3-cycle twice magically cancels out its 3c side effects, leaving a pure 4c hyper-corner 3-cycle!",
+          "tip": "Mastering 2⁴ gives you the exact engine for the 3⁴ endgame via the squaring trick."
+        }
+      }
+    },
+    "m5l2": {
+      "title": "5.2 Orienting 4c Hyper-Corners",
+      "summary": "Twist the last 2 hyper-corners in place with zero collateral damage.",
+      "steps": {
+        "s1": {
+          "title": "Pure 3⁴ Hyper-Corner 2-Twist",
+          "desc": "The final algorithm of 3⁴! It twists 2 four-color hyper-corners in place while keeping every edge, face-corner, and position solved.",
+          "tip": "Squaring the 2⁴ twist commutator cancels every lower-dimension side effect."
+        }
+      }
+    },
+    "m5l3": {
+      "title": "5.3 Full 3⁴ Solve Checklist & Next Steps",
+      "summary": "Tie all 4 stages together and get ready for your first full 3⁴ scramble.",
+      "steps": {
+        "s1": {
+          "title": "Your 3⁴ Solve Blueprint",
+          "desc": "1. Filter \"2c\": insert most edges intuitively, finish with the 2c 3-cycle.\n2. Filter \"3c\": solve face-corners with the 3c 3-cycle & 2-twist.\n3. Filter \"4c\": position hyper-corners with the squared 3-cycle.\n4. Finish orientation with the squared 4c 2-twist!",
+          "tip": "Save a Bookmark in the top bar before tricky commutators so you can experiment fearlessly."
+        },
+        "s2": {
+          "title": "Graduation Warmup: 2-Move Finish",
+          "desc": "Complete these last 2 moves, then test yourself in Micro-Drills or switch back to Free Play for a 3-move, 10-move, or full scramble!"
+        }
+      }
+    }
+  },
+  "drills": {
+    "subtitle": "95% solved endgames — drill key patterns with randomized variants",
+    "movesUsed": "{{moves}} moves used (par {{par}})",
+    "variantBadge": "Variant #{{seed}}",
+    "canonicalBadge": "Canonical",
+    "solvedTitle": "Drill Cleared! Awesome Solve!",
+    "solvedDesc": "Solved in {{moves}} moves (par {{par}}). Try \"New Variant\" to drill the same pattern from a fresh angle!",
+    "demoComplete": "Solution demo complete! Click \"Reset Drill\" to try it yourself.",
+    "difficulty": {
+      "warmup": "Warmup",
+      "easy": "Easy",
+      "medium": "Medium",
+      "challenge": "Challenge"
+    },
+    "items": {
+      "warmup2x4": {
+        "title": "2⁴ Warmup: 2-Move Cell Finish",
+        "desc": "Just 2 twists from a completely solved 2⁴. Build quick visual recognition.",
+        "hint": "Spot which 2×2×2 cell aligns adjacent faces in one 90° turn, then finish."
+      },
+      "hyper2x4Cycle": {
+        "title": "2⁴ Endgame: Last 3 Hyper-Corners",
+        "desc": "Classic 3-cycle of 4-color hyper-corners on 2⁴. Solve cleanly with one commutator.",
+        "hint": "Check \"2⁴ Hyper-Corner 3-Cycle\" in Formula Sandbox, or click Watch Solution."
+      },
+      "edge3Cycle": {
+        "title": "3⁴ Stage 1: Last 3 Edges",
+        "desc": "77 cubies are already solved — only 3 two-color edges need a cycle.",
+        "hint": "Use the middle-slice (L2) commutator \"2c Edge 3-Cycle (Pure)\"."
+      },
+      "corner3Cycle": {
+        "title": "3⁴ Stage 2: Last 3 Face-Corners",
+        "desc": "All edges and hyper-corners are intact. Cycle just the final 3 face-corners.",
+        "hint": "Reference \"3c Face-Corner 3-Cycle (Pure)\" in the Formula Sandbox."
+      },
+      "corner2Twist": {
+        "title": "3⁴ Stage 2: Twist 2 Face-Corners",
+        "desc": "Every piece is home, except 2 three-color face-corners are twisted in place.",
+        "hint": "Reference \"3c Face-Corner 2-Twist (Pure)\" and try Follow Along if needed."
+      },
+      "hyper3x4Cycle": {
+        "title": "3⁴ Stage 3: Last 3 Hyper-Corners",
+        "desc": "The ultimate endgame! Cycle the final 3 four-color hyper-corners with zero side effects.",
+        "hint": "Reference \"3⁴ Hyper-Corner 3-Cycle (Pure)\" — the 2⁴ commutator performed twice!"
+      }
+    }
+  },
+  "tour": {
+    "stepOf": "Step {{current}} / {{total}}",
+    "skip": "Skip Tour",
+    "back": "Back",
+    "next": "Next",
+    "step1": {
+      "title": "From 3D Cube to 2D Schlegel Map",
+      "desc": "Drag the slider to flatten a 3D cube onto a 2D screen: the front face sits in the center, 4 side faces squash around it, and the 6th back face wraps around the outside.",
+      "slider3d": "3D Cube",
+      "slider2d": "2D Schlegel",
+      "backFaceLabel": "Hidden back face (6th)"
+    },
+    "step2": {
+      "title": "Now Lift the Same Idea to 4D → 3D",
+      "desc": "A 4D hypercube (tesseract) has 8 cubic cells. Looking from the 4th dimension, 1 cell sits in the center, 6 cells surround it, and the 8th cell wraps invisibly around the outside.",
+      "centerLegend": "Center cell (front)",
+      "outerLegend": "6 visible outer cells",
+      "hiddenLegend": "Hidden 8th cell"
+    },
+    "step3": {
+      "title": "Pull the Hidden 8th Cell to Center",
+      "desc": "Inside and outside are relative in 4D. Click the dashed hollow swatch in the bottom-left Cell Navigator to rotate that hidden cell right into the center!",
+      "waiting": "Waiting for you to click the dashed outer cell swatch…",
+      "done": "Nice! You rotated a hidden cell right into the center."
+    },
+    "step4": {
+      "title": "Your First 4D Twist & Undo",
+      "desc": "Try twisting any sticker on the cube (click or drag), then undo it with Ctrl/Cmd+Z or the Undo button.",
+      "twistPrompt": "Twist any sticker on the cube",
+      "undoPrompt": "Now undo that twist (Ctrl/Cmd+Z or Undo button)",
+      "completeTitle": "You're ready to explore 4D!",
+      "completeDesc": "You now understand 4D projection, cell navigation, twisting, and undoing. Pick your next adventure:",
+      "ctaLearn": "Start Learning",
+      "ctaFormulas": "Open Formula Sandbox",
+      "ctaFree": "Free Play"
+    }
+  }
+}

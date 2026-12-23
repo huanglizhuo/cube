@@ -1,0 +1,21 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Upstream reference clone (keep local only)
+magiccube4d/
+
+# Bake build artifacts
+tools/bake/build/
+
+# Web dependencies & build output
+web/node_modules/
+web/dist/
+web/.vite/
+web/coverage/
+
+# Logs & env
+*.log
+.env
+.env.local
+.env.*.local
