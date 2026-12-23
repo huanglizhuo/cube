@@ -12,6 +12,7 @@ tools/bake/build/
 web/node_modules/
 web/dist/
 web/.vite/
+web/.cloudflare/
 web/coverage/
 
 # Logs & env
