@@ -90,7 +90,15 @@ export default function App() {
     };
 
     const onVisibility = () => {
-      useAppStore.getState().handleVisibilityChange(document.hidden);
+      const s = useAppStore.getState();
+      if (document.hidden) {
+        s.flushCloudBeacon();
+      }
+      s.handleVisibilityChange(document.hidden);
+    };
+
+    const onPageHide = () => {
+      useAppStore.getState().flushCloudBeacon();
     };
 
     const onUserActivity = () => {
@@ -163,6 +171,7 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     window.addEventListener('pointerdown', onUserActivity, { passive: true });
     window.addEventListener('wheel', onUserActivity, { passive: true });
+    window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
@@ -172,6 +181,7 @@ export default function App() {
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('pointerdown', onUserActivity);
       window.removeEventListener('wheel', onUserActivity);
+      window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibility);
       controller.dispose();
       useAppStore.getState().attachScene(null);

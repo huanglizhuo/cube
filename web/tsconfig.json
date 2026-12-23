@@ -18,5 +18,5 @@
     "noUncheckedIndexedAccess": false,
     "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": ["src", "worker"]
 }

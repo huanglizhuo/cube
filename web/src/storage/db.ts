@@ -93,7 +93,7 @@ function hasLocalStorage(): boolean {
   }
 }
 
-async function kvGet<T>(key: string): Promise<T | undefined> {
+export async function kvGet<T>(key: string): Promise<T | undefined> {
   const store = getIdbStore();
   if (store) {
     try {
@@ -113,7 +113,7 @@ async function kvGet<T>(key: string): Promise<T | undefined> {
   return memoryStore.get(key) as T | undefined;
 }
 
-async function kvSet<T>(key: string, value: T): Promise<void> {
+export async function kvSet<T>(key: string, value: T): Promise<void> {
   const store = getIdbStore();
   if (store) {
     try {
@@ -134,7 +134,7 @@ async function kvSet<T>(key: string, value: T): Promise<void> {
   memoryStore.set(key, structuredClone(value));
 }
 
-async function kvDel(key: string): Promise<void> {
+export async function kvDel(key: string): Promise<void> {
   const store = getIdbStore();
   if (store) {
     try {
@@ -155,7 +155,7 @@ async function kvDel(key: string): Promise<void> {
   memoryStore.delete(key);
 }
 
-async function kvKeys(): Promise<string[]> {
+export async function kvKeys(): Promise<string[]> {
   const store = getIdbStore();
   if (store) {
     try {

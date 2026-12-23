@@ -54,6 +54,17 @@ import {
   type TouchSelectionTarget,
 } from '../renderer';
 import {
+  beaconSyncCloudSave,
+  CloudSaveApiError,
+  createCloudSave,
+  fetchCloudSave,
+  getCloudCredential,
+  parseCloudSaveLocation,
+  saveCloudCredential,
+  updateCloudSave,
+  type CloudSavePayload,
+} from '../storage/cloudSave';
+import {
   createDebouncedSaver,
   DEFAULT_PREFERENCES,
   loadAllBestRecords,
@@ -198,6 +209,48 @@ let seqCounter = 1;
 
 const puzzleSaver = createDebouncedSaver(220);
 const prefsSaver = createDebouncedSaver(150);
+const CLOUD_AUTOSYNC_DELAY_MS = 10_000;
+let cloudAutoSyncTimerId: ReturnType<typeof setTimeout> | null = null;
+let cloudDirty = false;
+
+function cancelCloudAutoSync(): void {
+  if (cloudAutoSyncTimerId !== null) {
+    clearTimeout(cloudAutoSyncTimerId);
+    cloudAutoSyncTimerId = null;
+  }
+}
+
+function buildCloudPayload(state: AppStoreState): CloudSavePayload | null {
+  if (!activeState) return null;
+  return {
+    version: 1,
+    puzzleFile: state.activePuzzleFile,
+    state: activeState.serialize(),
+    scrambleMode: state.scrambleMode,
+    elapsedMs: state.elapsedMs,
+    hasActiveFullScramble: state.hasActiveFullScramble,
+  };
+}
+
+function scheduleCloudAutoSync(state: AppStoreState): void {
+  if (
+    !state.cloudSaveId ||
+    !state.cloudCanEdit ||
+    !state.cloudEditToken ||
+    state.mode !== 'free' ||
+    state.replayActive ||
+    !activeState
+  ) {
+    return;
+  }
+  cloudDirty = true;
+  if (!state.cloudAutoSync) return;
+  cancelCloudAutoSync();
+  cloudAutoSyncTimerId = setTimeout(() => {
+    cloudAutoSyncTimerId = null;
+    void useAppStore.getState().syncCloudNow();
+  }, CLOUD_AUTOSYNC_DELAY_MS);
+}
 
 /** Registers a pre-loaded PuzzleDef in cache (useful for offline unit tests). */
 export function registerPuzzleDef(file: string, def: PuzzleDef): void {
@@ -435,6 +488,15 @@ export interface AppStoreState {
   replaySource: ReplaySource;
   replayScrambleCount?: number;
 
+  // Cloud Saves (Cloudflare D1)
+  cloudSaveId: string | null;
+  cloudCanEdit: boolean;
+  cloudEditToken: string | null;
+  cloudAutoSync: boolean;
+  cloudSyncStatus: 'idle' | 'saving' | 'saved' | 'error';
+  cloudLastSyncedAt: number | null;
+  cloudError: string | null;
+
   // Timer & Solve result
   elapsedMs: number;
   hasActiveFullScramble: boolean;
@@ -603,6 +665,13 @@ export interface AppStoreState {
   exitReplay: () => Promise<void>;
   importMovesAndPlay: (puzzleFile: string, moves: Move[]) => Promise<void>;
   handleHashChange: () => Promise<void>;
+
+  // Cloud Saves actions
+  saveToCloud: (forceFork?: boolean) => Promise<void>;
+  loadFromCloud: (id: string, editTokenFromUrl?: string) => Promise<boolean>;
+  setCloudAutoSync: (enabled: boolean) => void;
+  syncCloudNow: () => Promise<void>;
+  flushCloudBeacon: () => boolean;
 }
 
 function getPrefsFromState(s: AppStoreState): UserPreferences {
@@ -645,6 +714,7 @@ function scheduleSaveCurrentPuzzle(state: AppStoreState): void {
     },
   }));
   puzzleSaver.schedule(() => savePuzzleRecord(record));
+  scheduleCloudAutoSync(useAppStore.getState());
 }
 
 function syncSceneSidebarOffset(drawer: DrawerType, narrow: boolean): void {
@@ -1194,6 +1264,14 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   replaySource: 'share',
   replayScrambleCount: undefined,
 
+  cloudSaveId: null,
+  cloudCanEdit: false,
+  cloudEditToken: null,
+  cloudAutoSync: true,
+  cloudSyncStatus: 'idle',
+  cloudLastSyncedAt: null,
+  cloudError: null,
+
   elapsedMs: 0,
   hasActiveFullScramble: false,
   timerRunning: false,
@@ -1286,6 +1364,18 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
           ? decodedShare
           : null;
 
+      const cloudLoc =
+        typeof window !== 'undefined'
+          ? parseCloudSaveLocation(window.location.pathname, window.location.hash)
+          : null;
+
+      // Immediately strip `#edit=<token>` from the address bar so secrets don't linger.
+      if (cloudLoc?.editToken && typeof window !== 'undefined') {
+        await saveCloudCredential(cloudLoc.id, cloudLoc.editToken, '');
+        const cleanUrl = `${window.location.pathname}${window.location.search}`;
+        window.history.replaceState(null, '', cleanUrl);
+      }
+
       set({
         initialized: true,
         catalog,
@@ -1300,7 +1390,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         onboardingCompleted,
         completedLessonIds,
         completedDrillIds,
-        tourOpen: !onboardingCompleted && !validShare,
+        tourOpen: !onboardingCompleted && !validShare && !cloudLoc,
         tourStep: 1,
         savedRecords: allSaved,
         bestRecords: allBest,
@@ -1317,7 +1407,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         activeScene.setEyeW(eyeW);
       }
 
-      if (validShare) {
+      if (cloudLoc) {
+        const loaded = await get().loadFromCloud(cloudLoc.id, cloudLoc.editToken);
+        if (!loaded) {
+          await get().loadPuzzle(initialFile);
+        }
+      } else if (validShare) {
         await get().enterReplay(
           validShare.puzzleFile,
           validShare.moves,
@@ -1374,6 +1469,8 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
 
     // Flush any pending save for the outgoing puzzle before switching.
     await puzzleSaver.flush();
+    cancelCloudAutoSync();
+    cloudDirty = false;
 
     const catalog = get().catalog;
     const idx = Math.max(0, catalog.findIndex((c) => c.file === file));
@@ -1389,6 +1486,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       macroRecordedMoves: [],
       coachOpen: false,
       coachHint: null,
+      cloudSaveId: null,
+      cloudCanEdit: false,
+      cloudEditToken: null,
+      cloudSyncStatus: 'idle',
+      cloudLastSyncedAt: null,
+      cloudError: null,
     });
     activeScene?.setForcedTwistTarget(null);
 
@@ -3338,6 +3441,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   async enterReplay(puzzleFile, moves, source, scrambleCount, initialStep) {
     stopFormulaPlayTimer();
     stopLearnDemoTimer();
+    cancelCloudAutoSync();
     captureFreePlayBackupIfNeeded();
 
     const normalizedMoves = moves.map(normalizeMove);
@@ -3540,6 +3644,8 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     freePlayBackup = null;
     replayDef = null;
     replayState = null;
+    cancelCloudAutoSync();
+    cloudDirty = false;
     activeDef = def;
     activeState = freshState;
 
@@ -3594,6 +3700,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       checkpoints: [],
       progressBreakdown: computeProgressBreakdown(def, freshState.stickers),
       cellStates: activeScene ? activeScene.getCellScreenStates() : [],
+      cloudSaveId: null,
+      cloudCanEdit: false,
+      cloudEditToken: null,
+      cloudSyncStatus: 'idle',
+      cloudLastSyncedAt: null,
+      cloudError: null,
     });
 
     clearShareHashFromUrl();
@@ -3673,6 +3785,8 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   async importMovesAndPlay(puzzleFile, moves) {
     stopFormulaPlayTimer();
     stopLearnDemoTimer();
+    cancelCloudAutoSync();
+    cloudDirty = false;
     freePlayBackup = null;
     sandboxDef = null;
     sandboxState = null;
@@ -3703,6 +3817,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       replayStep: 0,
       replayPlaying: false,
       replayScrambleCount: undefined,
+      cloudSaveId: null,
+      cloudCanEdit: false,
+      cloudEditToken: null,
+      cloudSyncStatus: 'idle',
+      cloudLastSyncedAt: null,
+      cloudError: null,
     });
     syncSceneSidebarOffset('none', get().narrowScreen);
 
@@ -3793,5 +3913,316 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       decoded.scrambleCount,
       decoded.moves.length,
     );
+  },
+
+  async saveToCloud(forceFork = false) {
+    const s = get();
+    if (s.mode !== 'free' || s.replayActive || !activeDef || !activeState) return;
+
+    if (!forceFork && s.cloudSaveId && s.cloudCanEdit && s.cloudEditToken) {
+      await get().syncCloudNow();
+      return;
+    }
+
+    const payload = buildCloudPayload(s);
+    if (!payload) return;
+
+    cancelCloudAutoSync();
+    const isFork = Boolean(forceFork && s.cloudSaveId);
+    set({ cloudSyncStatus: 'saving', cloudError: null });
+
+    try {
+      const created = await createCloudSave({
+        puzzleFile: s.activePuzzleFile,
+        moveCount: activeState.getMoveCount(),
+        isSolved: activeState.isSolved(),
+        payload,
+      });
+
+      await saveCloudCredential(created.id, created.editToken, created.puzzleFile);
+      cloudDirty = false;
+
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(null, '', `/s/${encodeURIComponent(created.id)}`);
+      }
+
+      set({
+        cloudSaveId: created.id,
+        cloudCanEdit: true,
+        cloudEditToken: created.editToken,
+        cloudSyncStatus: 'saved',
+        cloudLastSyncedAt: created.updatedAt,
+        cloudError: null,
+      });
+
+      get().showUndoToast({
+        messageKey: isFork ? 'toast.cloudForked' : 'toast.cloudSaved',
+        messageParams: { id: created.id },
+        canUndo: false,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({
+        cloudSyncStatus: 'error',
+        cloudError: message,
+      });
+      get().showUndoToast({
+        messageKey: 'toast.cloudSaveError',
+        messageParams: { message },
+        canUndo: false,
+      });
+    }
+  },
+
+  async loadFromCloud(id, editTokenFromUrl) {
+    stopFormulaPlayTimer();
+    stopLearnDemoTimer();
+    cancelCloudAutoSync();
+    cloudDirty = false;
+
+    set({
+      loading: true,
+      error: null,
+      cloudSyncStatus: 'saving',
+      cloudError: null,
+      shareModalOpen: false,
+      activeDrawer: 'none',
+      macroDrawerOpen: false,
+      pickerOpen: false,
+      bookmarksOpen: false,
+      finderOpen: false,
+      coachOpen: false,
+      coachHint: null,
+      resultSummary: null,
+      setupPhase: 'idle',
+      setupMoves: [],
+      macroRecording: false,
+      macroRecordedMoves: [],
+      replayActive: false,
+      replayPuzzleFile: '',
+      replayMoves: [],
+      replayStep: 0,
+      replayPlaying: false,
+      replayScrambleCount: undefined,
+    });
+    syncSceneSidebarOffset('none', get().narrowScreen);
+
+    try {
+      const rec = await fetchCloudSave(id);
+      const catalog = get().catalog;
+      if (!catalog.some((c) => c.file === rec.puzzleFile)) {
+        throw new Error(`Unsupported puzzle in cloud save: ${rec.puzzleFile}`);
+      }
+
+      const def = await loadCachedPuzzleDef(rec.puzzleFile);
+      const rawPayload = rec.payload;
+      let state: PuzzleState;
+      let scrambleMode: ScrambleMode = 'none';
+      let elapsedMs = 0;
+      let hasActiveFullScramble = false;
+
+      if (
+        rawPayload?.state &&
+        Array.isArray(rawPayload.state.stickers) &&
+        rawPayload.state.stickers.length === def.nStickers
+      ) {
+        state = PuzzleState.deserialize(def, rawPayload.state);
+        scrambleMode = rawPayload.scrambleMode ?? 'none';
+        elapsedMs = typeof rawPayload.elapsedMs === 'number' ? rawPayload.elapsedMs : 0;
+        hasActiveFullScramble =
+          Boolean(rawPayload.hasActiveFullScramble) && !state.isSolved();
+      } else {
+        state = new PuzzleState(def);
+      }
+
+      let editToken: string | null = null;
+      if (editTokenFromUrl) {
+        editToken = editTokenFromUrl;
+        await saveCloudCredential(rec.id, editToken, rec.puzzleFile);
+      } else {
+        const storedCred = await getCloudCredential(rec.id);
+        if (storedCred?.editToken) {
+          editToken = storedCred.editToken;
+          if (!storedCred.puzzleFile) {
+            await saveCloudCredential(rec.id, editToken, rec.puzzleFile);
+          }
+        }
+      }
+
+      const canEdit = Boolean(editToken);
+
+      activeDef = def;
+      activeState = state;
+      freePlayBackup = null;
+      sandboxDef = null;
+      sandboxState = null;
+      learnDef = null;
+      learnState = null;
+      replayDef = null;
+      replayState = null;
+
+      if (activeScene) {
+        activeScene.setForcedTwistTarget(null);
+        activeScene.setDiffOverlay(null);
+        activeScene.setHighlightedStickers([]);
+        activeScene.setFilterMask(null);
+        activeScene.setPulsingCubies([]);
+        activeScene.loadPuzzle(def, state);
+      }
+
+      const idx = Math.max(0, catalog.findIndex((c) => c.file === rec.puzzleFile));
+      const paletteMode = get().paletteMode;
+      const isSolved = state.isSolved();
+      lastActivityTime = Date.now();
+      const startTimerNow =
+        hasActiveFullScramble &&
+        !isSolved &&
+        !(typeof document !== 'undefined' && document.hidden);
+
+      set({
+        mode: 'free',
+        loading: false,
+        puzzleIndex: idx,
+        activePuzzleFile: rec.puzzleFile,
+        scrambleMode,
+        fullScrambleCount: def.fullScramble,
+        elapsedMs,
+        hasActiveFullScramble,
+        timerRunning: startTimerNow,
+        timerPausedReason: hasActiveFullScramble && !startTimerNow ? 'hidden' : 'none',
+        activeSliceMask: 1,
+        maxSlices: computeMaxSlices(def),
+        availableColorCounts: getAvailableColorCounts(def),
+        nFaces: def.nFaces,
+        faceColorHexes: computeFaceColorHexes(def, paletteMode),
+        filterColorCounts: [],
+        filterUnsolvedOnly: false,
+        finderColors: [],
+        matchedCubies: [],
+        moveCount: state.getMoveCount(),
+        canUndo: state.canUndo(),
+        canRedo: state.canRedo(),
+        isSolved,
+        checkpoints: [...state.getCheckpoints()],
+        progressBreakdown: computeProgressBreakdown(def, state.stickers),
+        cellStates: activeScene ? activeScene.getCellScreenStates() : [],
+        cloudSaveId: rec.id,
+        cloudCanEdit: canEdit,
+        cloudEditToken: editToken,
+        cloudSyncStatus: 'saved',
+        cloudLastSyncedAt: rec.updatedAt,
+        cloudError: null,
+      });
+
+      scheduleSavePrefs(get());
+      get().showUndoToast({
+        messageKey: canEdit ? 'toast.cloudLoadedOwner' : 'toast.cloudLoadedReadOnly',
+        messageParams: { id: rec.id },
+        canUndo: false,
+      });
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      set({
+        loading: false,
+        cloudSaveId: null,
+        cloudCanEdit: false,
+        cloudEditToken: null,
+        cloudSyncStatus: 'error',
+        cloudError: message,
+      });
+      get().showUndoToast({
+        messageKey: 'toast.cloudLoadError',
+        messageParams: { message },
+        canUndo: false,
+      });
+      return false;
+    }
+  },
+
+  setCloudAutoSync(enabled) {
+    set({ cloudAutoSync: enabled });
+    if (!enabled) {
+      cancelCloudAutoSync();
+    } else if (cloudDirty) {
+      scheduleCloudAutoSync(get());
+    }
+  },
+
+  async syncCloudNow() {
+    const s = get();
+    if (
+      !s.cloudSaveId ||
+      !s.cloudCanEdit ||
+      !s.cloudEditToken ||
+      s.mode !== 'free' ||
+      s.replayActive ||
+      !activeDef ||
+      !activeState
+    ) {
+      return;
+    }
+
+    const payload = buildCloudPayload(s);
+    if (!payload) return;
+
+    cancelCloudAutoSync();
+    set({ cloudSyncStatus: 'saving', cloudError: null });
+
+    try {
+      const updated = await updateCloudSave({
+        id: s.cloudSaveId,
+        editToken: s.cloudEditToken,
+        puzzleFile: s.activePuzzleFile,
+        moveCount: activeState.getMoveCount(),
+        isSolved: activeState.isSolved(),
+        payload,
+      });
+      cloudDirty = false;
+      set({
+        cloudSyncStatus: 'saved',
+        cloudLastSyncedAt: updated.updatedAt,
+        cloudError: null,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const isForbidden = err instanceof CloudSaveApiError && err.status === 403;
+      set({
+        cloudSyncStatus: 'error',
+        cloudError: message,
+        ...(isForbidden ? { cloudCanEdit: false } : {}),
+      });
+    }
+  },
+
+  flushCloudBeacon() {
+    const s = get();
+    if (
+      !cloudDirty ||
+      !s.cloudAutoSync ||
+      !s.cloudSaveId ||
+      !s.cloudCanEdit ||
+      !s.cloudEditToken ||
+      s.mode !== 'free' ||
+      s.replayActive ||
+      !activeState
+    ) {
+      return false;
+    }
+    const payload = buildCloudPayload(s);
+    if (!payload) return false;
+    const sent = beaconSyncCloudSave({
+      id: s.cloudSaveId,
+      editToken: s.cloudEditToken,
+      puzzleFile: s.activePuzzleFile,
+      moveCount: activeState.getMoveCount(),
+      isSolved: activeState.isSolved(),
+      payload,
+    });
+    if (sent) {
+      cloudDirty = false;
+      cancelCloudAutoSync();
+    }
+    return sent;
   },
 }));
