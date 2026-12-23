@@ -12,6 +12,7 @@ import {
   PuzzleDef,
   scaleMat4,
 } from '../../engine';
+import { computeAutoFrameDistance, computeVisibleBoundingRadius, TARGET_FRAME_FILL } from '../cubeScene';
 import { isFaceFacingEye, uploadRowMat4 } from '../cubeShader';
 import {
   computeOutwardArcControlPoint,
@@ -20,7 +21,7 @@ import {
   projectPoint4To3,
   resolveDragTwist,
 } from '../overlays';
-import { resolveFaceColors } from '../palettes';
+import { COLORBLIND_HYPERCUBE_PALETTE, DEFAULT_HYPERCUBE_PALETTE, resolveFaceColors } from '../palettes';
 import * as THREE from 'three';
 
 const PUZZLES_DIR = resolve(__dirname, '../../../../data/puzzles');
@@ -213,5 +214,58 @@ describe('drag-to-twist & overlay helpers', () => {
     const puz5 = resolveFaceColors(flat5, 5, 'default');
     expect(puz5).toHaveLength(5);
     expect(puz5[0]).toEqual([0.25, 0.25, 0.25]);
+  });
+
+  it('DEFAULT_HYPERCUBE_PALETTE matches baked 4-3-3_3.mc4d faceColors within 1e-3', () => {
+    const def = loadPuzzle('4-3-3_3.mc4d');
+    expect(def.nFaces).toBe(8);
+    expect(DEFAULT_HYPERCUBE_PALETTE).toHaveLength(8);
+    expect(COLORBLIND_HYPERCUBE_PALETTE).toHaveLength(8);
+
+    for (let f = 0; f < 8; f++) {
+      const base = f * 3;
+      expect(DEFAULT_HYPERCUBE_PALETTE[f][0]).toBeCloseTo(def.faceColors[base], 3);
+      expect(DEFAULT_HYPERCUBE_PALETTE[f][1]).toBeCloseTo(def.faceColors[base + 1], 3);
+      expect(DEFAULT_HYPERCUBE_PALETTE[f][2]).toBeCloseTo(def.faceColors[base + 2], 3);
+    }
+
+    // Colorblind palette preserves white at face index 6 (highest luminance).
+    const lumas = COLORBLIND_HYPERCUBE_PALETTE.map(
+      ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b,
+    );
+    expect(lumas[6]).toBe(Math.max(...lumas));
+  });
+
+  it('computeAutoFrameDistance frames the visible bounding sphere at 80% of the narrower dimension', () => {
+    const def = loadPuzzle('4-3-3_3.mc4d');
+    const frame = def.computeFrame({
+      viewMat: NICE_VIEW_MAT4,
+      faceShrink: 0.60,
+      stickerShrink: 0.65,
+      eyeW: 1.50,
+    });
+    const maxR = computeVisibleBoundingRadius(def, frame);
+    expect(maxR).toBeGreaterThan(0.5);
+
+    const fovDeg = 36;
+    const fovRad = THREE.MathUtils.degToRad(fovDeg);
+
+    // Landscape: limiting dimension is height
+    const dLand = computeAutoFrameDistance(maxR, fovDeg, 1600, 900, TARGET_FRAME_FILL);
+    const halfAngleLand = Math.asin(maxR / dLand);
+    expect(Math.tan(halfAngleLand) / Math.tan(fovRad * 0.5)).toBeCloseTo(0.80, 5);
+
+    // Portrait: limiting dimension is width
+    const w = 600;
+    const h = 1000;
+    const aspect = w / h;
+    const dPort = computeAutoFrameDistance(maxR, fovDeg, w, h, TARGET_FRAME_FILL);
+    const limitingHalfFovPort = Math.atan(Math.tan(fovRad * 0.5) * aspect);
+    const halfAnglePort = Math.asin(maxR / dPort);
+    expect(Math.tan(halfAnglePort) / Math.tan(limitingHalfFovPort)).toBeCloseTo(0.80, 5);
+    expect(dPort).toBeGreaterThan(dLand);
+
+    // Empty / invalid radius falls back safely without NaN
+    expect(computeAutoFrameDistance(0, fovDeg, 1280, 720)).toBeGreaterThanOrEqual(1.2);
   });
 });

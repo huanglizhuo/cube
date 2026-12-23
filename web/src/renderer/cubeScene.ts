@@ -123,6 +123,56 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+export const TARGET_FRAME_FILL = 0.80;
+
+/**
+ * Computes the maximum 3D projected radial distance across visible sticker vertices.
+ */
+export function computeVisibleBoundingRadius(def: PuzzleDef, frame: ProjectedFrame): number {
+  const verts = frame.verts;
+  const visList = frame.visibleStickerList;
+  const { stickerPolyStart, polyVertStart, polyVerts } = def.data;
+  let maxR = 0;
+
+  for (let vi = 0; vi < visList.length; vi++) {
+    const s = visList[vi];
+    const pStart = stickerPolyStart[s];
+    const pEnd = stickerPolyStart[s + 1];
+    for (let p = pStart; p < pEnd; p++) {
+      const vStart = polyVertStart[p];
+      const vEnd = polyVertStart[p + 1];
+      for (let k = vStart; k < vEnd; k++) {
+        const i3 = polyVerts[k] * 3;
+        const r = Math.hypot(verts[i3], verts[i3 + 1], verts[i3 + 2]);
+        if (Number.isFinite(r) && r > maxR) {
+          maxR = r;
+        }
+      }
+    }
+  }
+
+  return maxR > 1e-4 ? maxR : 1.0;
+}
+
+/**
+ * Computes the perspective camera distance so a bounding sphere of radius `maxR`
+ * fills `targetFill` (default 80%) of the viewport's narrower dimension.
+ */
+export function computeAutoFrameDistance(
+  maxR: number,
+  fovDeg: number,
+  width: number,
+  height: number,
+  targetFill = TARGET_FRAME_FILL,
+): number {
+  const safeR = Number.isFinite(maxR) && maxR > 1e-4 ? maxR : 1.0;
+  const fovRad = THREE.MathUtils.degToRad(fovDeg);
+  const aspect = width / Math.max(1, height);
+  const limitingHalfFov = aspect < 1 ? Math.atan(Math.tan(fovRad * 0.5) * aspect) : fovRad * 0.5;
+  const sinHalfAngle = Math.sin(Math.atan(targetFill * Math.tan(limitingHalfFov)));
+  return Math.max(1.2, safeR / Math.max(1e-4, sinHalfAngle));
+}
+
 export class CubeScene {
   readonly container: HTMLElement;
   readonly renderer: THREE.WebGLRenderer;
@@ -153,8 +203,9 @@ export class CubeScene {
 
   private baseCameraDist = 4.6;
   private cameraDist = 4.6;
-  private minCameraDist = 2.0;
-  private maxCameraDist = 11.0;
+  private zoomFactor = 1.0;
+  private minCameraDist = 1.2;
+  private maxCameraDist = 14.0;
 
   private targetSidebarOffset = 0;
   private currentSidebarOffset = 0;
@@ -214,7 +265,7 @@ export class CubeScene {
     this.width = Math.max(1, container.clientWidth);
     this.height = Math.max(1, container.clientHeight);
 
-    this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.05, 100);
     this.camera.position.set(0, 0, this.cameraDist);
     this.camera.lookAt(0, 0, 0);
 
@@ -322,10 +373,11 @@ export class CubeScene {
       this.resetTween = null;
     }
 
+    this.zoomFactor = 1.0;
+    this.frameCacheDirty = true;
     this.computeAutoFrame();
     this.colorsDirty = true;
     this.flagsDirty = true;
-    this.frameCacheDirty = true;
     this.diffDirty = this.activeDiff !== null;
 
     this.syncUniforms();
@@ -348,21 +400,27 @@ export class CubeScene {
   }
 
   /**
-   * Computes a comfortable camera distance for the loaded polytope and current `eyeW`
-   * so the entire 4D->3D projection fits with balanced breathing room.
+   * Computes the perspective camera distance so the projected polytope fills 80%
+   * of the viewport's narrower dimension, preserving user `zoomFactor` on resize/parameter tweaks.
    */
   private computeAutoFrame(): void {
     if (!this.def) return;
-    // Vertices are normalized by circumRadius; estimate outer projected radius at current eyeW.
-    const approxProjRadius = Math.min(2.2, this.eyeW / Math.max(0.5, this.eyeW - 0.92));
-    const fovRad = THREE.MathUtils.degToRad(this.camera.fov);
-    const aspect = Math.max(0.6, this.width / Math.max(1, this.height));
-    const limitingHalfFov = aspect < 1 ? Math.atan(Math.tan(fovRad * 0.5) * aspect) : fovRad * 0.5;
-    const dist = (approxProjRadius * 1.45) / Math.tan(limitingHalfFov);
-    this.baseCameraDist = Math.max(3.2, Math.min(8.5, dist));
-    this.cameraDist = this.baseCameraDist;
-    this.minCameraDist = this.baseCameraDist * 0.42;
-    this.maxCameraDist = this.baseCameraDist * 2.4;
+    const frame = this.getCachedFrame();
+    const maxR = frame ? computeVisibleBoundingRadius(this.def, frame) : 1.0;
+    this.baseCameraDist = computeAutoFrameDistance(
+      maxR,
+      this.camera.fov,
+      this.width,
+      this.height,
+      TARGET_FRAME_FILL,
+    );
+    this.minCameraDist = Math.max(0.35, this.baseCameraDist * 0.35);
+    this.maxCameraDist = this.baseCameraDist * 3.0;
+    this.cameraDist = Math.max(
+      this.minCameraDist,
+      Math.min(this.maxCameraDist, this.baseCameraDist * this.zoomFactor),
+    );
+    this.camera.far = Math.max(100, this.maxCameraDist + maxR * 4);
     this.updateCameraTransform();
   }
 
@@ -392,8 +450,12 @@ export class CubeScene {
     this.width = nextW;
     this.height = nextH;
     this.renderer.setSize(nextW, nextH, false);
-    this.applySidebarViewOffset();
     this.frameCacheDirty = true;
+    if (this.def) {
+      this.computeAutoFrame();
+    } else {
+      this.applySidebarViewOffset();
+    }
   }
 
   setSidebarOffset(px: number): void {
@@ -428,20 +490,22 @@ export class CubeScene {
   }
 
   setFaceShrink(val: number): void {
-    this.faceShrink = Math.max(0.4, Math.min(1.0, val));
+    this.faceShrink = Math.max(0.2, Math.min(1.0, val));
     if (this.shaderBundle) {
       this.shaderBundle.uniforms.uFaceShrink.value = this.faceShrink;
     }
     this.frameCacheDirty = true;
+    this.computeAutoFrame();
     this.diffDirty = this.activeDiff !== null;
   }
 
   setStickerShrink(val: number): void {
-    this.stickerShrink = Math.max(0.4, Math.min(1.0, val));
+    this.stickerShrink = Math.max(0.2, Math.min(1.0, val));
     if (this.shaderBundle) {
       this.shaderBundle.uniforms.uStickerShrink.value = this.stickerShrink;
     }
     this.frameCacheDirty = true;
+    this.computeAutoFrame();
     this.diffDirty = this.activeDiff !== null;
   }
 
@@ -451,6 +515,7 @@ export class CubeScene {
       this.shaderBundle.uniforms.uEyeW.value = this.eyeW;
     }
     this.frameCacheDirty = true;
+    this.computeAutoFrame();
     this.diffDirty = this.activeDiff !== null;
   }
 
@@ -721,6 +786,7 @@ export class CubeScene {
   zoomBy(factor: number): void {
     this.resetTween = null;
     this.cameraDist = Math.max(this.minCameraDist, Math.min(this.maxCameraDist, this.cameraDist * factor));
+    this.zoomFactor = this.baseCameraDist > 1e-4 ? this.cameraDist / this.baseCameraDist : 1.0;
     this.updateCameraTransform();
   }
 
@@ -1194,12 +1260,14 @@ export class CubeScene {
       this.cameraDist =
         this.resetTween.startCamDist +
         (this.resetTween.targetCamDist - this.resetTween.startCamDist) * t;
+      this.zoomFactor = this.baseCameraDist > 1e-4 ? this.cameraDist / this.baseCameraDist : 1.0;
       this.updateCameraTransform();
       this.frameCacheDirty = true;
       this.diffDirty = this.activeDiff !== null;
       this.onViewChange?.();
       if (rawT >= 1) {
         this.view4d.set(this.resetTween.targetView);
+        this.zoomFactor = 1.0;
         this.resetTween = null;
       }
     }

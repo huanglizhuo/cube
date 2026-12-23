@@ -50,7 +50,7 @@ export function SettingsDrawer() {
   ];
 
   const spacingPresets: Array<{
-    id: 'compact' | 'balanced' | 'exploded';
+    id: 'compact' | 'balanced' | 'classic';
     label: string;
     faceShrink: number;
     stickerShrink: number;
@@ -58,7 +58,7 @@ export function SettingsDrawer() {
   }> = [
     { id: 'compact', label: t('settings.presetCompact'), faceShrink: 0.85, stickerShrink: 0.85, eyeW: 2.0 },
     { id: 'balanced', label: t('settings.presetBalanced'), faceShrink: 0.60, stickerShrink: 0.65, eyeW: 1.50 },
-    { id: 'exploded', label: t('settings.presetExploded'), faceShrink: 0.48, stickerShrink: 0.52, eyeW: 1.30 },
+    { id: 'classic', label: t('settings.presetClassic'), faceShrink: 0.40, stickerShrink: 0.50, eyeW: 1.05 },
   ];
 
   const sectionCard = isDark
@@ -257,7 +257,7 @@ export function SettingsDrawer() {
             </div>
             <input
               type="range"
-              min={0.45}
+              min={0.2}
               max={1.0}
               step={0.01}
               value={faceShrink}
@@ -273,7 +273,7 @@ export function SettingsDrawer() {
             </div>
             <input
               type="range"
-              min={0.45}
+              min={0.2}
               max={1.0}
               step={0.01}
               value={stickerShrink}

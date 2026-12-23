@@ -588,7 +588,7 @@ export function createCubeShaderBundle(def: PuzzleDef): CubeShaderBundle {
     uFlagTex: { value: flagTex },
     uSymbolAtlas: { value: symbolAtlas },
     uShowSymbols: { value: 0 },
-    uSunDir: { value: new THREE.Vector3(0.55, 0.78, 0.72).normalize() },
+    uSunDir: { value: new THREE.Vector3(0.82, 1.55, 3.3).normalize() },
     uIsDark: { value: 1 },
     uTexSize: { value: new THREE.Vector2(texWidth, texHeight) },
     uPassMode: { value: 0 },

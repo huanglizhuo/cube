@@ -9,32 +9,33 @@ export type ThemeMode = 'dark' | 'light';
 export type RgbTuple = [number, number, number];
 
 /**
- * Modern, high-contrast 8-color palette for hypercube {4,3,3} cells.
- * Avoids harsh pure primaries while staying unmistakable against dark & light themes.
+ * Exact MagicCube4D `DEFAULT_FACE_COLORS` for hypercube {4,3,3} cells.
+ * Matches baked `.mc4d` `faceColors` 1:1 so migrating MC4D users see familiar faces.
  */
 export const DEFAULT_HYPERCUBE_PALETTE: readonly RgbTuple[] = [
-  [0.95, 0.96, 0.98], // 0: Soft White
-  [0.95, 0.78, 0.16], // 1: Amber Yellow
-  [0.23, 0.56, 0.96], // 2: Cobalt Blue
-  [0.18, 0.78, 0.48], // 3: Emerald Green
-  [0.93, 0.30, 0.32], // 4: Coral Red
-  [0.98, 0.53, 0.18], // 5: Tangerine Orange
-  [0.64, 0.38, 0.94], // 6: Vivid Violet
-  [0.16, 0.80, 0.86], // 7: Bright Cyan
+  [153 / 255, 89 / 255, 255 / 255], // 0: Purple (153, 89, 255)
+  [255 / 255, 229 / 255, 0], // 1: Yellow (255, 229, 0)
+  [0, 158 / 255, 73 / 255], // 2: Green (0, 158, 73)
+  [255 / 255, 141 / 255, 0], // 3: Orange (255, 141, 0)
+  [255 / 255, 0, 0], // 4: Red (255, 0, 0)
+  [0, 128 / 255, 255 / 255], // 5: Blue (0, 128, 255)
+  [1, 1, 1], // 6: White (255, 255, 255)
+  [1, 127 / 255, 1], // 7: Pink (255, 127, 255)
 ];
 
 /**
- * Okabe-Ito inspired 8-color colorblind-friendly palette.
+ * Colorblind-friendly 8-color palette ordered to match MC4D face identities (0..7)
+ * so toggling Colorblind mode preserves color semantics without swapping faces.
  */
 export const COLORBLIND_HYPERCUBE_PALETTE: readonly RgbTuple[] = [
-  [0.94, 0.94, 0.96], // 0: White
+  [0.47, 0.37, 0.94], // 0: Purple (#785EF0)
   [0.94, 0.89, 0.26], // 1: Yellow (#F0E442)
-  [0.00, 0.45, 0.70], // 2: Blue (#0072B2)
-  [0.00, 0.62, 0.45], // 3: Bluish green (#009E73)
-  [0.84, 0.37, 0.00], // 4: Vermilion (#D55E00)
-  [0.90, 0.62, 0.00], // 5: Orange (#E69F00)
-  [0.80, 0.47, 0.65], // 6: Reddish purple (#CC79A7)
-  [0.34, 0.71, 0.91], // 7: Sky blue (#56B4E9)
+  [0.00, 0.62, 0.45], // 2: Green (#009E73)
+  [0.90, 0.62, 0.00], // 3: Orange (#E69F00)
+  [0.84, 0.37, 0.00], // 4: Red / Vermilion (#D55E00)
+  [0.00, 0.45, 0.70], // 5: Blue (#0072B2)
+  [0.94, 0.94, 0.96], // 6: White
+  [0.80, 0.47, 0.65], // 7: Pink / Reddish purple (#CC79A7)
 ];
 
 /**

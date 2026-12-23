@@ -1645,14 +1645,14 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   setFaceShrink(val) {
-    const clamped = Math.max(0.45, Math.min(1.0, val));
+    const clamped = Math.max(0.2, Math.min(1.0, val));
     set({ faceShrink: clamped });
     activeScene?.setFaceShrink(clamped);
     scheduleSavePrefs(get());
   },
 
   setStickerShrink(val) {
-    const clamped = Math.max(0.45, Math.min(1.0, val));
+    const clamped = Math.max(0.2, Math.min(1.0, val));
     set({ stickerShrink: clamped });
     activeScene?.setStickerShrink(clamped);
     scheduleSavePrefs(get());

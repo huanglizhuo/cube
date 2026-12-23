@@ -49,14 +49,14 @@
     "other": "{{count}}c Piece"
   },
   "hypercubeColors": {
-    "0": "White",
+    "0": "Purple",
     "1": "Yellow",
-    "2": "Blue",
-    "3": "Green",
+    "2": "Green",
+    "3": "Orange",
     "4": "Red",
-    "5": "Orange",
-    "6": "Violet",
-    "7": "Cyan"
+    "5": "Blue",
+    "6": "White",
+    "7": "Pink"
   },
   "genericColor": "Color {{index}}"
 }
